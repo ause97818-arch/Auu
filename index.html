@@ -3,13 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI VOICE ASSISTANT — Conversational Test Dashboard</title>
+<title>AI VOICE ASSISTANT — Emotional Avatar Conversation Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0B0F19;
-    --bg-2:#0E1524;
     --glass:rgba(255,255,255,0.05);
     --glass-strong:rgba(255,255,255,0.08);
     --border:rgba(255,255,255,0.10);
@@ -50,7 +49,6 @@
     gap:18px;
   }
 
-  /* ---------- Glass panel base ---------- */
   .glass{
     background:var(--glass);
     border:1px solid var(--border);
@@ -68,55 +66,22 @@
     justify-content:space-between;
     gap:10px;
   }
-
-  .brand{
-    display:flex;
-    flex-direction:column;
-    gap:2px;
-  }
-
+  .brand{ display:flex; flex-direction:column; gap:2px; }
   .brand-title{
-    font-size:15px;
-    font-weight:800;
-    letter-spacing:1.5px;
+    font-size:15px; font-weight:800; letter-spacing:1.5px;
     background:linear-gradient(90deg, var(--cyan), var(--blue));
-    -webkit-background-clip:text;
-    background-clip:text;
-    color:transparent;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
   }
-
-  .brand-sub{
-    font-size:10.5px;
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    letter-spacing:0.5px;
-  }
+  .brand-sub{ font-size:10.5px; color:var(--text-dim); font-family:'JetBrains Mono', monospace; letter-spacing:0.5px; }
 
   .status-badge{
-    display:flex;
-    align-items:center;
-    gap:7px;
-    padding:7px 12px;
-    border-radius:999px;
-    border:1px solid var(--border);
-    background:rgba(255,255,255,0.04);
-    font-family:'JetBrains Mono', monospace;
-    font-size:11px;
-    font-weight:600;
-    letter-spacing:0.8px;
-    white-space:nowrap;
-    transition:all .25s ease;
+    display:flex; align-items:center; gap:7px;
+    padding:7px 12px; border-radius:999px;
+    border:1px solid var(--border); background:rgba(255,255,255,0.04);
+    font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:600;
+    letter-spacing:0.8px; white-space:nowrap; transition:all .25s ease;
   }
-
-  .status-dot{
-    width:8px;
-    height:8px;
-    border-radius:50%;
-    background:var(--grey);
-    box-shadow:0 0 8px var(--grey);
-    transition:all .25s ease;
-  }
-
+  .status-dot{ width:8px; height:8px; border-radius:50%; background:var(--grey); box-shadow:0 0 8px var(--grey); transition:all .25s ease; }
   .status-badge.idle .status-dot{ background:var(--grey); box-shadow:0 0 8px var(--grey);}
   .status-badge.listening{ border-color:rgba(0,242,254,0.4); color:var(--cyan); }
   .status-badge.listening .status-dot{ background:var(--cyan); box-shadow:0 0 10px var(--cyan); animation:dotPulse 1s infinite; }
@@ -126,502 +91,274 @@
   .status-badge.speaking .status-dot{ background:var(--purple); box-shadow:0 0 12px var(--purple); animation:dotPulse .4s infinite; }
   .status-badge.error{ border-color:rgba(255,92,122,0.5); color:var(--red); }
   .status-badge.error .status-dot{ background:var(--red); box-shadow:0 0 10px var(--red); }
+  @keyframes dotPulse{ 0%,100%{ transform:scale(1); opacity:1; } 50%{ transform:scale(1.4); opacity:0.6; } }
 
-  @keyframes dotPulse{
-    0%,100%{ transform:scale(1); opacity:1; }
-    50%{ transform:scale(1.4); opacity:0.6; }
-  }
-
-  /* ---------- Unsupported banner ---------- */
+  /* ---------- Warning banner ---------- */
   .unsupported{
-    display:none;
-    padding:14px 16px;
-    border-radius:16px;
-    border:1px solid rgba(255,92,122,0.35);
-    background:rgba(255,92,122,0.08);
-    color:#FFB3C0;
-    font-size:12.5px;
-    line-height:1.5;
+    display:none; padding:14px 16px; border-radius:16px;
+    border:1px solid rgba(255,92,122,0.35); background:rgba(255,92,122,0.08);
+    color:#FFB3C0; font-size:12.5px; line-height:1.5;
   }
   .unsupported.show{ display:block; }
   .unsupported b{ color:#fff; }
+  .unsupported + .unsupported{ margin-top:-6px; }
 
-  /* ---------- Visualizer ---------- */
+  /* ---------- Stage / Avatar ---------- */
   .stage.glass{
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:16px;
-    padding:32px 18px 26px;
+    display:flex; flex-direction:column; align-items:center; gap:14px;
+    padding:28px 18px 24px; position:relative; overflow:hidden;
   }
 
   .visualizer-wrap{
     position:relative;
-    width:180px;
-    height:180px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
+    width:220px; height:220px;
+    display:flex; align-items:center; justify-content:center;
   }
 
-  .ring{
-    position:absolute;
-    border-radius:50%;
-    inset:0;
-  }
+  .ring{ position:absolute; border-radius:50%; inset:0; }
 
-  /* Idle ambient pulse */
-  .ring-idle{
-    border:1.5px solid rgba(255,255,255,0.12);
-    animation:idlePulse 3.2s ease-in-out infinite;
-  }
-  @keyframes idlePulse{
-    0%,100%{ transform:scale(0.94); opacity:0.5; }
-    50%{ transform:scale(1.02); opacity:0.9; }
-  }
+  .ring-idle{ border:1.5px solid rgba(255,255,255,0.10); animation:idlePulse 3.2s ease-in-out infinite; }
+  @keyframes idlePulse{ 0%,100%{ transform:scale(0.94); opacity:0.5; } 50%{ transform:scale(1.01); opacity:0.85; } }
 
-  /* Listening pulsing gradient ring */
   .ring-listening{
-    inset:6px;
+    inset:4px;
     background:conic-gradient(from 0deg, var(--cyan), var(--blue), transparent 70%);
     -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
     mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
     opacity:0;
-    animation:none;
   }
-  .visualizer-wrap.listening .ring-listening{
-    opacity:1;
-    animation:spin 2.4s linear infinite, breathe 1.4s ease-in-out infinite;
-  }
+  .visualizer-wrap.listening .ring-listening{ opacity:1; animation:spin 2.4s linear infinite, breathe 1.4s ease-in-out infinite; }
 
-  /* Processing rotating ring */
   .ring-processing{
-    inset:10px;
-    border:3px solid transparent;
-    border-top-color:var(--purple);
-    border-right-color:var(--blue);
-    opacity:0;
+    inset:8px; border:3px solid transparent;
+    border-top-color:var(--purple); border-right-color:var(--blue); opacity:0;
   }
-  .visualizer-wrap.processing .ring-processing{
-    opacity:1;
-    animation:spin .9s linear infinite;
-  }
+  .visualizer-wrap.processing .ring-processing{ opacity:1; animation:spin .9s linear infinite; }
 
-  /* Speaking soundwave-ish pulsing ring */
   .ring-speaking{
-    inset:2px;
+    inset:0px;
     background:conic-gradient(from 90deg, var(--purple), #C9B8FF, transparent 60%);
     -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
     mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
     opacity:0;
   }
-  .visualizer-wrap.speaking .ring-speaking{
-    opacity:1;
-    animation:spin 1.6s linear infinite, breathe .5s ease-in-out infinite;
-  }
+  .visualizer-wrap.speaking .ring-speaking{ opacity:1; animation:spin 1.6s linear infinite, breathe .5s ease-in-out infinite; }
 
   @keyframes spin{ to{ transform:rotate(360deg); } }
-  @keyframes breathe{
-    0%,100%{ transform:scale(1); }
-    50%{ transform:scale(1.05); }
-  }
+  @keyframes breathe{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
 
-  .core-btn{
+  /* ---------- Avatar (SVG anime-style character) ---------- */
+  .avatar-wrap{
     position:relative;
+    width:172px; height:186px;
     z-index:2;
-    width:132px;
-    height:132px;
-    border-radius:50%;
-    border:1px solid var(--border);
-    background:radial-gradient(circle at 35% 30%, rgba(0,242,254,0.15), rgba(15,20,32,0.9));
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    gap:6px;
-    cursor:pointer;
-    color:var(--text);
-    box-shadow:0 0 0 rgba(0,242,254,0);
-    transition:box-shadow .3s ease, transform .15s ease, background .3s ease;
-  }
-  .core-btn:active{ transform:scale(0.97); }
-
-  .visualizer-wrap.idle .core-btn{
-    box-shadow:0 0 24px rgba(0,242,254,0.12);
-  }
-  .visualizer-wrap.listening .core-btn{
-    background:radial-gradient(circle at 35% 30%, rgba(0,242,254,0.28), rgba(15,20,32,0.92));
-    box-shadow:0 0 40px rgba(0,242,254,0.35);
-  }
-  .visualizer-wrap.processing .core-btn{
-    background:radial-gradient(circle at 35% 30%, rgba(167,139,250,0.22), rgba(15,20,32,0.92));
-    box-shadow:0 0 34px rgba(167,139,250,0.3);
-  }
-  .visualizer-wrap.speaking .core-btn{
-    background:radial-gradient(circle at 35% 30%, rgba(167,139,250,0.32), rgba(15,20,32,0.92));
-    box-shadow:0 0 44px rgba(167,139,250,0.4);
+    --aura-inner:#00F2FE;
+    transition:filter .4s ease;
   }
 
-  .core-icon{ font-size:34px; line-height:1; }
-  .core-label{
-    font-family:'JetBrains Mono', monospace;
-    font-size:10px;
-    letter-spacing:1px;
-    color:var(--text-dim);
-    text-transform:uppercase;
+  .avatar-svg{
+    width:100%; height:100%;
+    display:block;
+    filter:drop-shadow(0 6px 18px rgba(0,0,0,0.45));
+    animation:idleBreathe 4.5s ease-in-out infinite;
+    transform-origin:50% 100%;
+  }
+  @keyframes idleBreathe{
+    0%,100%{ transform:translateY(0) scale(1); }
+    50%{ transform:translateY(-2.5px) scale(1.012); }
+  }
+
+  .aura-circle{ transition:fill .5s ease; }
+
+  /* Emotion-driven aura tint */
+  .avatar-wrap.emotion-neutral{ --aura-inner:#00F2FE; }
+  .avatar-wrap.emotion-happy{ --aura-inner:#FFD166; }
+  .avatar-wrap.emotion-sad{ --aura-inner:#5B6788; }
+
+  /* Eyebrows / eyes / mouth variant swapping */
+  .eyebrows, .eyes, .mouth{ display:none; }
+
+  .avatar-wrap.emotion-neutral .eyebrows-neutral,
+  .avatar-wrap.emotion-neutral .eyes-neutral{ display:inline; }
+  .avatar-wrap.emotion-happy .eyebrows-happy,
+  .avatar-wrap.emotion-happy .eyes-happy{ display:inline; }
+  .avatar-wrap.emotion-sad .eyebrows-sad,
+  .avatar-wrap.emotion-sad .eyes-sad{ display:inline; }
+
+  .avatar-wrap.emotion-neutral .mouth-neutral{ display:inline; }
+  .avatar-wrap.emotion-happy .mouth-happy{ display:inline; }
+  .avatar-wrap.emotion-sad .mouth-sad{ display:inline; }
+
+  /* Speaking overrides mouth with lip-sync, regardless of emotion */
+  .avatar-wrap.speaking .mouth-neutral,
+  .avatar-wrap.speaking .mouth-happy,
+  .avatar-wrap.speaking .mouth-sad{ display:none; }
+  .avatar-wrap.speaking .mouth-speaking{
+    display:inline;
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:lipSync 0.3s ease-in-out infinite;
+  }
+  @keyframes lipSync{
+    0%,100%{ transform:scaleY(0.35); }
+    50%{ transform:scaleY(1.25); }
+  }
+
+  /* Natural blinking for neutral eyes */
+  .eye-blink{
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:blink 5.2s ease-in-out infinite;
+  }
+  .eye-blink:nth-of-type(2){ animation-delay:.05s; }
+  @keyframes blink{
+    0%, 90%, 100%{ transform:scaleY(1); }
+    94%{ transform:scaleY(0.08); }
   }
 
   .stage-caption{
-    font-size:12.5px;
-    color:var(--text-dim);
-    text-align:center;
-    min-height:16px;
+    font-size:12.5px; color:var(--text-dim); text-align:center;
+    min-height:16px; font-family:'JetBrains Mono', monospace;
+  }
+
+  .emotion-tag{
+    position:absolute; top:6px; right:6px;
+    font-size:9.5px; letter-spacing:0.8px;
+    padding:4px 9px; border-radius:999px;
     font-family:'JetBrains Mono', monospace;
+    border:1px solid var(--border); background:rgba(255,255,255,0.05);
+    color:var(--text-dim); z-index:3;
+    text-transform:uppercase;
   }
 
   /* ---------- Buttons row ---------- */
-  .btn-row{
-    display:flex;
-    gap:10px;
-  }
-
+  .btn-row{ display:flex; gap:10px; width:100%; }
   .btn{
-    flex:1;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    padding:13px 14px;
-    border-radius:14px;
-    border:1px solid var(--border);
-    font-size:13.5px;
-    font-weight:700;
-    letter-spacing:0.3px;
-    cursor:pointer;
+    flex:1; display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:13px 14px; border-radius:14px; border:1px solid var(--border);
+    font-size:13.5px; font-weight:700; letter-spacing:0.3px; cursor:pointer;
     transition:transform .15s ease, box-shadow .25s ease, opacity .2s ease;
-    font-family:'Inter', sans-serif;
-    background:var(--glass-strong);
-    color:var(--text);
+    font-family:'Inter', sans-serif; background:var(--glass-strong); color:var(--text);
   }
   .btn:active{ transform:scale(0.98); }
   .btn:disabled{ opacity:0.4; cursor:not-allowed; }
-
   .btn-primary{
     background:linear-gradient(135deg, rgba(0,242,254,0.22), rgba(79,172,254,0.18));
-    border-color:rgba(0,242,254,0.4);
-    box-shadow:0 0 22px rgba(0,242,254,0.15);
+    border-color:rgba(0,242,254,0.4); box-shadow:0 0 22px rgba(0,242,254,0.15);
   }
-
   .btn-stop{
     background:linear-gradient(135deg, rgba(255,92,122,0.18), rgba(255,92,122,0.08));
-    border-color:rgba(255,92,122,0.35);
-    color:#FFC2CE;
+    border-color:rgba(255,92,122,0.35); color:#FFC2CE;
   }
 
   /* ---------- Transcript ---------- */
-  .transcript-panel.glass{
-    padding:14px 14px 16px;
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-  }
-
+  .transcript-panel.glass{ padding:14px 14px 16px; display:flex; flex-direction:column; gap:10px; }
   .transcript-title{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    font-size:11px;
-    letter-spacing:1px;
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    text-transform:uppercase;
-    padding:0 2px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:11px; letter-spacing:1px; color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace; text-transform:uppercase; padding:0 2px;
   }
-
   .clear-btn{
-    background:none;
-    border:none;
-    color:var(--text-dim);
-    font-size:10.5px;
-    cursor:pointer;
-    font-family:'JetBrains Mono', monospace;
-    text-decoration:underline;
-    letter-spacing:0.5px;
+    background:none; border:none; color:var(--text-dim); font-size:10.5px;
+    cursor:pointer; font-family:'JetBrains Mono', monospace; text-decoration:underline; letter-spacing:0.5px;
   }
   .clear-btn:hover{ color:var(--cyan); }
 
   .transcript-box{
-    height:260px;
-    overflow-y:auto;
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-    padding:6px 4px;
-    scroll-behavior:smooth;
+    height:250px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;
+    padding:6px 4px; scroll-behavior:smooth;
   }
-
   .transcript-box::-webkit-scrollbar{ width:6px; }
   .transcript-box::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.12); border-radius:8px; }
 
-  .msg{
-    display:flex;
-    gap:10px;
-    align-items:flex-start;
-    animation:fadeIn .25s ease;
-  }
-  @keyframes fadeIn{
-    from{ opacity:0; transform:translateY(6px); }
-    to{ opacity:1; transform:translateY(0); }
-  }
+  .msg{ display:flex; gap:10px; align-items:flex-start; animation:fadeIn .25s ease; }
+  @keyframes fadeIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:translateY(0); } }
 
-  .avatar{
-    flex-shrink:0;
-    width:28px;
-    height:28px;
-    border-radius:50%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    font-size:13px;
-    font-weight:700;
-    font-family:'JetBrains Mono', monospace;
+  .avatar-chip{
+    flex-shrink:0; width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; font-family:'JetBrains Mono', monospace;
   }
-  .msg.user .avatar{
-    background:rgba(79,172,254,0.18);
-    border:1px solid rgba(79,172,254,0.4);
-    color:var(--blue);
-  }
-  .msg.assistant .avatar{
-    background:rgba(167,139,250,0.18);
-    border:1px solid rgba(167,139,250,0.4);
-    color:var(--purple);
-  }
-  .msg.system .avatar{
-    background:rgba(255,255,255,0.06);
-    border:1px solid var(--border);
-    color:var(--text-dim);
-  }
+  .msg.user .avatar-chip{ background:rgba(79,172,254,0.18); border:1px solid rgba(79,172,254,0.4); color:var(--blue); }
+  .msg.assistant .avatar-chip{ background:rgba(167,139,250,0.18); border:1px solid rgba(167,139,250,0.4); color:var(--purple); }
+  .msg.system .avatar-chip{ background:rgba(255,255,255,0.06); border:1px solid var(--border); color:var(--text-dim); }
 
-  .msg-body{
-    display:flex;
-    flex-direction:column;
-    gap:3px;
-    max-width:calc(100% - 40px);
-  }
-
-  .msg-meta{
-    font-size:9.5px;
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    letter-spacing:0.5px;
-  }
+  .msg-body{ display:flex; flex-direction:column; gap:3px; max-width:calc(100% - 40px); }
+  .msg-meta{ font-size:9.5px; color:var(--text-dim); font-family:'JetBrains Mono', monospace; letter-spacing:0.5px; }
   .msg.user .msg-meta{ color:rgba(79,172,254,0.85); }
   .msg.assistant .msg-meta{ color:rgba(167,139,250,0.85); }
 
   .msg-text{
-    font-size:13px;
-    line-height:1.5;
-    padding:9px 12px;
-    border-radius:12px;
-    background:rgba(255,255,255,0.04);
-    border:1px solid var(--border);
-    color:var(--text);
+    font-size:13px; line-height:1.5; padding:9px 12px; border-radius:12px;
+    background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text);
   }
   .msg.system .msg-text{
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    font-size:11.5px;
-    background:transparent;
-    border-style:dashed;
+    color:var(--text-dim); font-family:'JetBrains Mono', monospace; font-size:11.5px;
+    background:transparent; border-style:dashed;
   }
 
   /* ---------- Text fallback input ---------- */
-  .input-row{
-    display:flex;
-    gap:8px;
-  }
+  .input-row{ display:flex; gap:8px; }
   .text-input{
-    flex:1;
-    padding:12px 14px;
-    border-radius:12px;
-    border:1px solid var(--border);
-    background:rgba(255,255,255,0.04);
-    color:var(--text);
-    font-size:13px;
-    font-family:'Inter', sans-serif;
-    outline:none;
-    transition:border-color .2s ease;
+    flex:1; padding:12px 14px; border-radius:12px; border:1px solid var(--border);
+    background:rgba(255,255,255,0.04); color:var(--text); font-size:13px;
+    font-family:'Inter', sans-serif; outline:none; transition:border-color .2s ease;
   }
   .text-input:focus{ border-color:rgba(0,242,254,0.5); }
   .text-input::placeholder{ color:var(--text-dim); }
-
   .send-btn{
-    padding:0 18px;
-    border-radius:12px;
-    border:1px solid rgba(0,242,254,0.4);
-    background:rgba(0,242,254,0.12);
-    color:var(--cyan);
-    font-weight:700;
-    font-size:13px;
-    cursor:pointer;
-    transition:transform .15s ease;
+    padding:0 18px; border-radius:12px; border:1px solid rgba(0,242,254,0.4);
+    background:rgba(0,242,254,0.12); color:var(--cyan); font-weight:700; font-size:13px;
+    cursor:pointer; transition:transform .15s ease;
   }
   .send-btn:active{ transform:scale(0.96); }
 
   /* ---------- Settings panel ---------- */
-  .settings.glass{
-    padding:16px;
-    display:flex;
-    flex-direction:column;
-    gap:14px;
-  }
-
-  .settings-title{
-    font-size:11px;
-    letter-spacing:1px;
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    text-transform:uppercase;
-  }
-
-  .setting-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px;
-  }
-
-  .setting-label{
-    font-size:12.5px;
-    color:var(--text);
-    display:flex;
-    flex-direction:column;
-    gap:2px;
-  }
-  .setting-label small{
-    color:var(--text-dim);
-    font-size:10.5px;
-    font-family:'JetBrains Mono', monospace;
-  }
+  .settings.glass{ padding:16px; display:flex; flex-direction:column; gap:14px; }
+  .settings-title{ font-size:11px; letter-spacing:1px; color:var(--text-dim); font-family:'JetBrains Mono', monospace; text-transform:uppercase; }
+  .setting-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .setting-label{ font-size:12.5px; color:var(--text); display:flex; flex-direction:column; gap:2px; }
+  .setting-label small{ color:var(--text-dim); font-size:10.5px; font-family:'JetBrains Mono', monospace; }
 
   select{
-    background:rgba(255,255,255,0.05);
-    border:1px solid var(--border);
-    color:var(--text);
-    padding:8px 10px;
-    border-radius:10px;
-    font-size:12px;
-    font-family:'Inter', sans-serif;
-    outline:none;
-    cursor:pointer;
-    max-width:150px;
+    background:rgba(255,255,255,0.05); border:1px solid var(--border); color:var(--text);
+    padding:8px 10px; border-radius:10px; font-size:12px; font-family:'Inter', sans-serif;
+    outline:none; cursor:pointer; max-width:150px;
   }
   select:focus{ border-color:rgba(0,242,254,0.5); }
 
-  /* Toggle switch */
-  .switch{
-    position:relative;
-    width:42px;
-    height:24px;
-    flex-shrink:0;
-  }
+  .switch{ position:relative; width:42px; height:24px; flex-shrink:0; }
   .switch input{ opacity:0; width:0; height:0; }
   .slider{
-    position:absolute;
-    cursor:pointer;
-    inset:0;
-    background:rgba(255,255,255,0.12);
-    border:1px solid var(--border);
-    border-radius:999px;
-    transition:.25s;
+    position:absolute; cursor:pointer; inset:0; background:rgba(255,255,255,0.12);
+    border:1px solid var(--border); border-radius:999px; transition:.25s;
   }
   .slider::before{
-    content:"";
-    position:absolute;
-    height:16px;
-    width:16px;
-    left:3px;
-    top:3px;
-    background:var(--text-dim);
-    border-radius:50%;
-    transition:.25s;
+    content:""; position:absolute; height:16px; width:16px; left:3px; top:3px;
+    background:var(--text-dim); border-radius:50%; transition:.25s;
   }
-  .switch input:checked + .slider{
-    background:rgba(0,242,254,0.28);
-    border-color:rgba(0,242,254,0.5);
-  }
-  .switch input:checked + .slider::before{
-    transform:translateX(18px);
-    background:var(--cyan);
-    box-shadow:0 0 8px var(--cyan);
-  }
+  .switch input:checked + .slider{ background:rgba(0,242,254,0.28); border-color:rgba(0,242,254,0.5); }
+  .switch input:checked + .slider::before{ transform:translateX(18px); background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
 
-  .range-row{
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-  }
-  input[type="range"]{
-    -webkit-appearance:none;
-    width:100%;
-    height:4px;
-    border-radius:4px;
-    background:rgba(255,255,255,0.12);
-    outline:none;
-  }
+  .range-row{ display:flex; flex-direction:column; gap:6px; }
+  input[type="range"]{ -webkit-appearance:none; width:100%; height:4px; border-radius:4px; background:rgba(255,255,255,0.12); outline:none; }
   input[type="range"]::-webkit-slider-thumb{
-    -webkit-appearance:none;
-    width:15px;
-    height:15px;
-    border-radius:50%;
-    background:var(--cyan);
-    box-shadow:0 0 8px rgba(0,242,254,0.6);
-    cursor:pointer;
-    border:2px solid #0B0F19;
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%; background:var(--cyan);
+    box-shadow:0 0 8px rgba(0,242,254,0.6); cursor:pointer; border:2px solid #0B0F19;
   }
   input[type="range"]::-moz-range-thumb{
-    width:15px;
-    height:15px;
-    border-radius:50%;
-    background:var(--cyan);
-    box-shadow:0 0 8px rgba(0,242,254,0.6);
-    cursor:pointer;
-    border:2px solid #0B0F19;
+    width:15px; height:15px; border-radius:50%; background:var(--cyan);
+    box-shadow:0 0 8px rgba(0,242,254,0.6); cursor:pointer; border:2px solid #0B0F19;
   }
 
   /* ---------- Quick intents ---------- */
-  .quick.glass{
-    padding:14px;
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-  }
-  .quick-title{
-    font-size:11px;
-    letter-spacing:1px;
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    text-transform:uppercase;
-  }
-  .quick-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr 1fr;
-    gap:8px;
-  }
+  .quick.glass{ padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .quick-title{ font-size:11px; letter-spacing:1px; color:var(--text-dim); font-family:'JetBrains Mono', monospace; text-transform:uppercase; }
+  .quick-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
   .quick-btn{
-    padding:10px 6px;
-    border-radius:12px;
-    border:1px solid var(--border);
-    background:rgba(255,255,255,0.04);
-    color:var(--text);
-    font-size:11px;
-    font-weight:600;
-    text-align:center;
-    cursor:pointer;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:5px;
+    padding:10px 6px; border-radius:12px; border:1px solid var(--border);
+    background:rgba(255,255,255,0.04); color:var(--text); font-size:11px; font-weight:600;
+    text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px;
     transition:transform .15s ease, border-color .2s ease, background .2s ease;
   }
   .quick-btn:active{ transform:scale(0.96); }
@@ -629,17 +366,13 @@
   .quick-btn .qi-icon{ font-size:18px; }
 
   footer{
-    text-align:center;
-    font-size:10.5px;
-    color:var(--text-dim);
-    font-family:'JetBrains Mono', monospace;
-    letter-spacing:0.5px;
-    padding-top:4px;
+    text-align:center; font-size:10.5px; color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace; letter-spacing:0.5px; padding-top:4px;
   }
 
   @media (max-width:400px){
-    .visualizer-wrap{ width:160px; height:160px; }
-    .core-btn{ width:118px; height:118px; }
+    .visualizer-wrap{ width:190px; height:190px; }
+    .avatar-wrap{ width:148px; height:160px; }
   }
 </style>
 </head>
@@ -651,7 +384,7 @@
   <header class="glass">
     <div class="brand">
       <div class="brand-title">AI VOICE ASSISTANT</div>
-      <div class="brand-sub">// conversational test dashboard</div>
+      <div class="brand-sub">// emotional avatar console</div>
     </div>
     <div id="statusBadge" class="status-badge idle">
       <span class="status-dot"></span>
@@ -659,26 +392,113 @@
     </div>
   </header>
 
-  <!-- ===================== UNSUPPORTED WARNING ===================== -->
+  <!-- ===================== WARNING BANNERS ===================== -->
   <div id="unsupportedBanner" class="unsupported">
     <b>⚠ Limited support detected.</b> Your browser may not fully support Speech Recognition (Web Speech API).
-    For the best experience use <b>Google Chrome</b> or <b>Microsoft Edge</b> on desktop or Android.
-    You can still use the <b>text fallback input</b> below to test the assistant.
+    Use <b>Google Chrome</b> or <b>Microsoft Edge</b> for the full experience. Text input below still works.
+  </div>
+  <div id="secureContextBanner" class="unsupported">
+    <b>⚠ Insecure context.</b> Microphone access requires HTTPS. On Vercel this is automatic — if you're seeing
+    this locally, serve the file over <code>https://</code> or <code>localhost</code> rather than opening it directly as <code>file://</code>.
   </div>
 
-  <!-- ===================== VISUALIZER STAGE ===================== -->
+  <!-- ===================== VISUALIZER + AVATAR STAGE ===================== -->
   <section class="stage glass">
+    <span id="emotionTag" class="emotion-tag">NEUTRAL</span>
+
     <div id="visualizerWrap" class="visualizer-wrap idle">
       <div class="ring ring-idle"></div>
       <div class="ring ring-listening"></div>
       <div class="ring ring-processing"></div>
       <div class="ring ring-speaking"></div>
-      <button id="coreBtn" class="core-btn" title="Start Conversation">
-        <span id="coreIcon" class="core-icon">🎙️</span>
-        <span id="coreLabel" class="core-label">Tap to Start</span>
-      </button>
+
+      <!-- Emotional SVG Avatar: anime-style stylized character, fully self-contained (no external image
+           dependency, so nothing to break under Vercel's HTTPS mixed-content rules). To swap in a hosted
+           portrait instead, replace the <svg> below with an <img src="https://your-cdn/avatar.png"> —
+           always use an explicit https:// URL so it isn't blocked as mixed content once deployed. -->
+      <div id="avatarWrap" class="avatar-wrap emotion-neutral">
+        <svg id="avatarSvg" class="avatar-svg" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="auraGrad" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="var(--aura-inner)" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="var(--aura-inner)" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1a1230"/>
+              <stop offset="100%" stop-color="#2b1a4a"/>
+            </linearGradient>
+            <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffe3c9"/>
+              <stop offset="100%" stop-color="#ffd4ad"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Aura glow (color driven by --aura-inner, set per emotion) -->
+          <circle class="aura-circle" cx="100" cy="105" r="98" fill="url(#auraGrad)"/>
+
+          <!-- Hair back -->
+          <path d="M35,130 C25,170 30,210 45,220 L155,220 C170,210 175,170 165,130 C165,80 145,45 100,45 C55,45 35,80 35,130 Z" fill="url(#hairGrad)"/>
+
+          <!-- Shoulders / top -->
+          <path d="M55,172 C55,150 145,150 145,172 L157,220 L43,220 Z" fill="#232a3d"/>
+
+          <!-- Neck -->
+          <rect x="85" y="140" width="30" height="30" rx="10" fill="url(#skinGrad)"/>
+
+          <!-- Face -->
+          <ellipse cx="100" cy="100" rx="52" ry="58" fill="url(#skinGrad)"/>
+
+          <!-- Blush -->
+          <ellipse cx="70" cy="118" rx="10" ry="6" fill="#ff9fb0" opacity="0.45"/>
+          <ellipse cx="130" cy="118" rx="10" ry="6" fill="#ff9fb0" opacity="0.45"/>
+
+          <!-- Eyebrows: neutral / happy / sad variants -->
+          <g class="eyebrows eyebrows-neutral">
+            <path d="M62,80 Q75,74 88,79" stroke="#2b1a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <path d="M112,79 Q125,74 138,80" stroke="#2b1a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <g class="eyebrows eyebrows-happy">
+            <path d="M62,77 Q75,69 88,75" stroke="#2b1a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <path d="M112,75 Q125,69 138,77" stroke="#2b1a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <g class="eyebrows eyebrows-sad">
+            <path d="M64,85 Q76,80 88,87" stroke="#2b1a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <path d="M112,87 Q124,80 136,85" stroke="#2b1a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </g>
+
+          <!-- Eyes: neutral (blinking), happy (curved arcs), sad (drooping lids) -->
+          <g class="eyes eyes-neutral">
+            <ellipse class="eye-blink" cx="76" cy="98" rx="10" ry="12" fill="#241a38"/>
+            <ellipse class="eye-blink" cx="124" cy="98" rx="10" ry="12" fill="#241a38"/>
+            <circle cx="79" cy="94" r="2.6" fill="#fff" opacity="0.85"/>
+            <circle cx="127" cy="94" r="2.6" fill="#fff" opacity="0.85"/>
+          </g>
+          <g class="eyes eyes-happy">
+            <path d="M66,101 Q76,87 86,101" stroke="#241a38" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+            <path d="M114,101 Q124,87 134,101" stroke="#241a38" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <g class="eyes eyes-sad">
+            <ellipse cx="76" cy="101" rx="9.5" ry="8" fill="#241a38"/>
+            <ellipse cx="124" cy="101" rx="9.5" ry="8" fill="#241a38"/>
+            <path d="M64,93 Q76,87 88,94" stroke="#0B0F19" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>
+            <path d="M112,94 Q124,87 136,93" stroke="#0B0F19" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.85"/>
+          </g>
+
+          <!-- Mouths: neutral / happy / sad / speaking (lip-sync) -->
+          <path class="mouth mouth-neutral" d="M85,132 Q100,138 115,132" stroke="#a33b52" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path class="mouth mouth-happy" d="M80,128 Q100,152 120,128 Q100,140 80,128 Z" fill="#a33b52"/>
+          <path class="mouth mouth-sad" d="M85,140 Q100,129 115,140" stroke="#a33b52" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse class="mouth mouth-speaking" cx="100" cy="133" rx="12" ry="7" fill="#7a2438"/>
+
+          <!-- Hair front bangs + side strands (drawn last, over forehead) -->
+          <path d="M40,95 C38,55 60,32 100,32 C140,32 162,55 160,95 C150,70 130,58 100,58 C70,58 50,70 40,95 Z" fill="url(#hairGrad)"/>
+          <path d="M48,90 C44,120 50,150 58,165" stroke="url(#hairGrad)" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <path d="M152,90 C156,120 150,150 142,165" stroke="url(#hairGrad)" stroke-width="10" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
     </div>
-    <div id="stageCaption" class="stage-caption">Press the mic to begin the conversation</div>
+
+    <div id="stageCaption" class="stage-caption">Press Start to begin the conversation</div>
 
     <div class="btn-row">
       <button id="startBtn" class="btn btn-primary">▶ Start Conversation</button>
@@ -727,12 +547,12 @@
     </div>
 
     <div class="range-row">
-      <div class="setting-label">Voice Pitch: <span id="pitchVal">1.0</span></div>
+      <div class="setting-label">Base Pitch (Neutral): <span id="pitchVal">1.0</span><small>Auto-adjusted per detected emotion during conversation</small></div>
       <input type="range" id="pitchRange" min="0" max="2" step="0.1" value="1">
     </div>
 
     <div class="range-row">
-      <div class="setting-label">Voice Speed: <span id="rateVal">1.0</span></div>
+      <div class="setting-label">Base Speed (Neutral): <span id="rateVal">1.0</span><small>HAPPY → faster/brighter · SAD → slower/softer</small></div>
       <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1">
     </div>
   </section>
@@ -753,7 +573,7 @@
     </div>
   </section>
 
-  <footer>BUNNY VOICE AI · Runs 100% locally in your browser · No data leaves your device</footer>
+  <footer>BUNNY VOICE AI · Runs client-side · Vercel/HTTPS ready · No data leaves your device unless you enable the LLM endpoint</footer>
 
 </div>
 
@@ -766,12 +586,12 @@
   ========================================================= */
   var statusBadge   = document.getElementById('statusBadge');
   var statusText    = document.getElementById('statusText');
-  var unsupportedBanner = document.getElementById('unsupportedBanner');
+  var unsupportedBanner    = document.getElementById('unsupportedBanner');
+  var secureContextBanner  = document.getElementById('secureContextBanner');
 
   var visualizerWrap = document.getElementById('visualizerWrap');
-  var coreBtn   = document.getElementById('coreBtn');
-  var coreIcon  = document.getElementById('coreIcon');
-  var coreLabel = document.getElementById('coreLabel');
+  var avatarWrap      = document.getElementById('avatarWrap');
+  var emotionTag       = document.getElementById('emotionTag');
   var stageCaption = document.getElementById('stageCaption');
 
   var startBtn = document.getElementById('startBtn');
@@ -799,8 +619,19 @@
   var STATE = { IDLE:'idle', LISTENING:'listening', PROCESSING:'processing', SPEAKING:'speaking' };
   var currentState = STATE.IDLE;
 
-  var conversationActive = false;   // true after Start Conversation is pressed, until Stop
-  var manualStopRequested = false;  // guards against auto-restart loops after Stop
+  var EMOTION = { NEUTRAL:'neutral', HAPPY:'happy', SAD:'sad' };
+  var currentEmotion = EMOTION.NEUTRAL;
+
+  // Per-emotion TTS voice parameters, as specified:
+  // HAPPY -> pitch 1.2 / rate 1.1 · SAD -> pitch 0.8 / rate 0.9 · NEUTRAL -> pitch 1.0 / rate 1.0
+  var EMOTION_TTS_PARAMS = {
+    neutral: { pitch:1.0, rate:1.0 },
+    happy:   { pitch:1.2, rate:1.1 },
+    sad:     { pitch:0.8, rate:0.9 }
+  };
+
+  var conversationActive = false;
+  var manualStopRequested = false;
   var noSpeechRetryCount = 0;
   var MAX_NOSPEECH_RETRIES = 3;
 
@@ -808,19 +639,28 @@
   var selectedVoiceURI = "";
 
   /* =========================================================
-     2. WEB SPEECH API SUPPORT DETECTION
+     2. SECURITY / HTTPS CONTEXT CHECK (required for Vercel + mic)
+     getUserMedia and, on most browsers, SpeechRecognition require a
+     "secure context" (https:// or localhost). Vercel serves https by
+     default, but we check explicitly so the failure mode is clear
+     if this file is ever opened directly as file:// or over http://.
+  ========================================================= */
+  var isLocalHost = (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if(!window.isSecureContext && !isLocalHost){
+    secureContextBanner.classList.add('show');
+  }
+
+  /* =========================================================
+     3. WEB SPEECH API SUPPORT DETECTION
   ========================================================= */
   var SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   var synth = window.speechSynthesis || null;
-  var speechSupported = !!SpeechRecognitionAPI;
+  var speechSupported = !!SpeechRecognitionAPI && (window.isSecureContext || isLocalHost);
   var ttsSupported = !!synth;
 
-  if(!speechSupported || !ttsSupported){
+  if(!SpeechRecognitionAPI || !ttsSupported){
     unsupportedBanner.classList.add('show');
-    if(!speechSupported){
-      startBtn.disabled = true;
-      coreBtn.title = "Speech recognition unsupported — use text input below";
-    }
+    if(!SpeechRecognitionAPI){ startBtn.disabled = true; }
   }
 
   var recognition = null;
@@ -829,35 +669,25 @@
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
-    recognition.lang = langSelect.value; // default en-IN
+    recognition.lang = langSelect.value;
   }
 
   /* =========================================================
-     3. UI STATE HELPERS
+     4. UI STATE HELPERS (conversation state ring + status badge)
   ========================================================= */
   function setState(newState, captionText){
     currentState = newState;
 
-    // status badge
     statusBadge.className = 'status-badge ' + newState;
     statusText.textContent = newState.toUpperCase();
 
-    // visualizer ring class
     visualizerWrap.className = 'visualizer-wrap ' + newState;
 
-    // core icon / label per state
-    if(newState === STATE.IDLE){
-      coreIcon.textContent = '🎙️';
-      coreLabel.textContent = conversationActive ? 'Tap to Stop' : 'Tap to Start';
-    } else if(newState === STATE.LISTENING){
-      coreIcon.textContent = '👂';
-      coreLabel.textContent = 'Listening…';
-    } else if(newState === STATE.PROCESSING){
-      coreIcon.textContent = '⚙️';
-      coreLabel.textContent = 'Thinking…';
-    } else if(newState === STATE.SPEAKING){
-      coreIcon.textContent = '🔊';
-      coreLabel.textContent = 'Speaking…';
+    // Keep avatar's "speaking" (lip-sync) flag in sync with conversation state
+    if(newState === STATE.SPEAKING){
+      avatarWrap.classList.add('speaking');
+    } else {
+      avatarWrap.classList.remove('speaking');
     }
 
     if(captionText !== undefined){
@@ -871,6 +701,52 @@
     stageCaption.textContent = msg;
   }
 
+  /* =========================================================
+     5. EMOTION / AVATAR HELPERS
+  ========================================================= */
+  function setEmotion(emotion){
+    if(!EMOTION_TTS_PARAMS[emotion]) emotion = EMOTION.NEUTRAL;
+    currentEmotion = emotion;
+
+    // Preserve the "speaking" class while swapping the emotion class
+    var isSpeakingNow = avatarWrap.classList.contains('speaking');
+    avatarWrap.className = 'avatar-wrap emotion-' + emotion + (isSpeakingNow ? ' speaking' : '');
+
+    emotionTag.textContent = emotion.toUpperCase();
+  }
+
+  /* =========================================================
+     6. SENTIMENT ANALYSIS (lightweight local keyword router)
+     Detects English + Hindi/Hinglish keywords to classify the
+     user's emotional tone BEFORE the reply is generated/spoken.
+  ========================================================= */
+  var POSITIVE_KEYWORDS = [
+    'khush','khushi','happy','badhiya','achha','accha','acha','mast',
+    'awesome','great','good','boht achha','bahut achha','nice',
+    'excellent','yay','excited','fantastic','superb','amazing','love it'
+  ];
+  var NEGATIVE_KEYWORDS = [
+    'dukhi','dukh','sad','gussa','gussa hoon','upset','bura','udaas',
+    'angry','depressed','unhappy','tired','pareshan','rona','cry',
+    'hurt','disappointed','frustrated','annoyed'
+  ];
+
+  function analyzeSentiment(text){
+    var t = (text || '').toLowerCase();
+    var posScore = 0, negScore = 0;
+
+    POSITIVE_KEYWORDS.forEach(function(word){
+      if(t.indexOf(word) !== -1) posScore++;
+    });
+    NEGATIVE_KEYWORDS.forEach(function(word){
+      if(t.indexOf(word) !== -1) negScore++;
+    });
+
+    if(posScore > negScore && posScore > 0) return EMOTION.HAPPY;
+    if(negScore > posScore && negScore > 0) return EMOTION.SAD;
+    return EMOTION.NEUTRAL;
+  }
+
   function formatTime(){
     var d = new Date();
     var h = d.getHours().toString().padStart(2,'0');
@@ -880,15 +756,14 @@
   }
 
   /* =========================================================
-     4. TRANSCRIPT RENDERING
+     7. TRANSCRIPT RENDERING
   ========================================================= */
   function addMessage(role, text){
-    // role: 'user' | 'assistant' | 'system'
     var msg = document.createElement('div');
     msg.className = 'msg ' + role;
 
     var avatar = document.createElement('div');
-    avatar.className = 'avatar';
+    avatar.className = 'avatar-chip';
     avatar.textContent = role === 'user' ? 'U' : (role === 'assistant' ? 'A' : '·');
 
     var body = document.createElement('div');
@@ -918,7 +793,7 @@
   });
 
   /* =========================================================
-     5. TEXT-TO-SPEECH (TTS)
+     8. TEXT-TO-SPEECH (TTS)
   ========================================================= */
   function populateVoices(){
     if(!ttsSupported) return;
@@ -933,7 +808,6 @@
       return;
     }
 
-    // Prefer showing Indian / Hindi / English voices first
     var sorted = availableVoices.slice().sort(function(a,b){
       function score(v){
         var l = v.lang.toLowerCase();
@@ -951,13 +825,10 @@
       voiceSelect.appendChild(opt);
     });
 
-    // auto-select a sensible default first time
     if(!selectedVoiceURI){
-      var preferred = sorted.find(function(v){
-        return v.lang.toLowerCase().indexOf('en-in') !== -1;
-      }) || sorted.find(function(v){
-        return v.lang.toLowerCase().indexOf('hi-in') !== -1;
-      }) || sorted[0];
+      var preferred = sorted.find(function(v){ return v.lang.toLowerCase().indexOf('en-in') !== -1; })
+        || sorted.find(function(v){ return v.lang.toLowerCase().indexOf('hi-in') !== -1; })
+        || sorted[0];
       if(preferred){
         selectedVoiceURI = preferred.voiceURI;
         voiceSelect.value = preferred.voiceURI;
@@ -969,40 +840,31 @@
 
   if(ttsSupported){
     populateVoices();
-    // Chrome loads voices asynchronously
     if(typeof synth.onvoiceschanged !== 'undefined'){
       synth.onvoiceschanged = populateVoices;
     }
   }
 
-  voiceSelect.addEventListener('change', function(){
-    selectedVoiceURI = voiceSelect.value;
-  });
-
-  pitchRange.addEventListener('input', function(){
-    pitchVal.textContent = parseFloat(pitchRange.value).toFixed(1);
-  });
-  rateRange.addEventListener('input', function(){
-    rateVal.textContent = parseFloat(rateRange.value).toFixed(1);
-  });
+  voiceSelect.addEventListener('change', function(){ selectedVoiceURI = voiceSelect.value; });
+  pitchRange.addEventListener('input', function(){ pitchVal.textContent = parseFloat(pitchRange.value).toFixed(1); });
+  rateRange.addEventListener('input', function(){ rateVal.textContent = parseFloat(rateRange.value).toFixed(1); });
 
   /**
-   * Speak a given text, then invoke onDone() once speech finishes (or fails).
-   * Always cancels any in-progress/queued speech first to prevent overlap.
+   * Speak given text using the emotion-appropriate pitch/rate.
+   * Always cancels any in-progress/queued speech first to avoid overlap.
+   * Drives avatar lip-sync via utterance.onstart / onend.
    */
-  function speak(text, onDone){
+  function speak(text, emotion, onDone){
     if(!ttsSupported){
       addMessage('system', 'TTS unsupported in this browser — cannot speak reply.');
       if(onDone) onDone();
       return;
     }
 
-    // Prevent overlapping speech: clear any queued/current utterances
-    synth.cancel();
+    synth.cancel(); // prevent overlapping speech queues
 
     var utterance = new SpeechSynthesisUtterance(text);
 
-    // Attach chosen voice if available
     var chosenVoice = availableVoices.find(function(v){ return v.voiceURI === selectedVoiceURI; });
     if(chosenVoice){
       utterance.voice = chosenVoice;
@@ -1011,22 +873,29 @@
       utterance.lang = langSelect.value;
     }
 
-    utterance.pitch = parseFloat(pitchRange.value);
-    utterance.rate  = parseFloat(rateRange.value);
+    // Dynamic pitch/rate based on detected emotion, layered on top of the
+    // user's base slider values (base acts as a personal multiplier baseline).
+    var params = EMOTION_TTS_PARAMS[emotion] || EMOTION_TTS_PARAMS.neutral;
+    var basePitch = parseFloat(pitchRange.value);
+    var baseRate  = parseFloat(rateRange.value);
+    utterance.pitch = Math.min(2, Math.max(0, basePitch === 1 ? params.pitch : (basePitch * params.pitch)));
+    utterance.rate  = Math.min(2, Math.max(0.5, baseRate === 1 ? params.rate : (baseRate * params.rate)));
     utterance.volume = 1;
-
-    setState(STATE.SPEAKING, 'Assistant is speaking…');
 
     var finished = false;
     function finishOnce(){
       if(finished) return;
       finished = true;
+      avatarWrap.classList.remove('speaking');
       if(onDone) onDone();
     }
 
+    utterance.onstart = function(){
+      setState(STATE.SPEAKING, 'Assistant is speaking…');
+      avatarWrap.classList.add('speaking'); // drives lip-sync animation precisely on TTS start
+    };
     utterance.onend = finishOnce;
     utterance.onerror = function(e){
-      // "interrupted"/"canceled" happen when we intentionally cancel() — not a real error
       if(e.error !== 'interrupted' && e.error !== 'canceled'){
         addMessage('system', 'Speech synthesis error: ' + e.error);
       }
@@ -1045,17 +914,18 @@
       finishOnce();
     };
 
+    // Optimistically reflect SPEAKING state immediately too (some browsers
+    // delay firing onstart), then onstart above will confirm/re-apply it.
+    setState(STATE.SPEAKING, 'Assistant is speaking…');
     synth.speak(utterance);
   }
 
   /* =========================================================
-     6. INTENT PARSER
-     Handles Hindi + English + Hinglish sample commands.
+     9. LOCAL INTENT PARSER (fallback / offline NLP router)
   ========================================================= */
   function parseIntent(rawText){
     var text = (rawText || '').toLowerCase().trim();
 
-    // ---- Greetings ----
     var greetings = ['hello','hi ','hi,','hi.','namaste','namaskar','kaise ho','kaisa hai','hey'];
     if(text === 'hi' || greetings.some(function(g){ return text.indexOf(g) !== -1; })){
       var greetReplies = [
@@ -1063,11 +933,9 @@
         "Namaste! Main bilkul theek hoon. Aap kaise ho?",
         "Hey there! Great to hear you. How can I assist you today?"
       ];
-      var reply = greetReplies[Math.floor(Math.random() * greetReplies.length)];
-      return { type:'greeting', reply: reply };
+      return { type:'greeting', reply: greetReplies[Math.floor(Math.random() * greetReplies.length)] };
     }
 
-    // ---- YouTube intent ----
     if(text.indexOf('youtube') !== -1 || text.indexOf('yt chalao') !== -1){
       var query = '';
       var searchMatch = text.match(/search (.+?) on youtube/);
@@ -1078,52 +946,36 @@
       else if(playMatch && playMatch[1]) query = playMatch[1];
       else if(chalaoMatch && chalaoMatch[1]) query = chalaoMatch[1];
       else {
-        // strip common trigger words to guess the remaining query
-        query = text
-          .replace('open youtube','')
-          .replace('youtube chalao','')
-          .replace('youtube','')
-          .replace('play','')
-          .replace('search','')
-          .replace('chalao','')
-          .trim();
+        query = text.replace('open youtube','').replace('youtube chalao','')
+          .replace('youtube','').replace('play','').replace('search','').replace('chalao','').trim();
       }
 
       var url = query
         ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query)
         : 'https://www.youtube.com/';
-
-      var reply2 = query
-        ? 'Opening YouTube search for ' + query + '.'
-        : 'Opening YouTube for you.';
+      var reply2 = query ? ('Opening YouTube search for ' + query + '.') : 'Opening YouTube for you.';
 
       return { type:'youtube', reply: reply2, action: function(){ window.open(url, '_blank'); } };
     }
 
-    // ---- WhatsApp intent ----
     if(text.indexOf('whatsapp') !== -1 || text.indexOf('send message') !== -1 || text.indexOf('whatsapp kholo') !== -1){
-      var reply3 = 'Redirecting to WhatsApp for you now.';
-      return { type:'whatsapp', reply: reply3, action: function(){ window.open('https://wa.me/', '_blank'); } };
+      return { type:'whatsapp', reply: 'Redirecting to WhatsApp for you now.', action: function(){ window.open('https://wa.me/', '_blank'); } };
     }
 
-    // ---- System info: who are you ----
     if(text.indexOf('who are you') !== -1 || text.indexOf('tum kaun ho') !== -1 || text.indexOf('aap kaun ho') !== -1){
-      return { type:'identity', reply: "I'm Bunny Voice AI — a browser-based voice assistant test console, built to demo speech recognition and speech synthesis together." };
+      return { type:'identity', reply: "I'm Bunny Voice AI — a browser-based conversational avatar built to demo speech recognition, sentiment-aware replies, and speech synthesis together." };
     }
 
-    // ---- System info: time ----
     if(text.indexOf('time kya hua') !== -1 || text.indexOf('what time') !== -1 || text.indexOf('current time') !== -1 || text.indexOf('samay kya') !== -1){
       var now = new Date();
       var timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
       return { type:'time', reply: 'The current time is ' + timeStr + '.' };
     }
 
-    // ---- Check status ----
     if(text.indexOf('check status') !== -1 || text.indexOf('status') !== -1){
       return { type:'status', reply: 'All systems are online. Microphone, speech recognition, and speech synthesis are working correctly.' };
     }
 
-    // ---- Thank you / bye ----
     if(text.indexOf('thank') !== -1 || text.indexOf('shukriya') !== -1 || text.indexOf('dhanyavad') !== -1){
       return { type:'thanks', reply: "You're most welcome! Happy to help anytime." };
     }
@@ -1131,55 +983,126 @@
       return { type:'bye', reply: 'Goodbye! Tap Stop whenever you want to end our session, or say hello again anytime.' };
     }
 
-    // ---- Fallback: intelligent echo ----
     return {
       type:'fallback',
-      reply: rawText
-        ? 'You said: "' + rawText + '". How can I assist further?'
-        : "I didn't quite catch that. Could you please repeat?"
+      reply: rawText ? ('You said: "' + rawText + '". How can I assist further?') : "I didn't quite catch that. Could you please repeat?"
     };
   }
 
   /* =========================================================
-     7. PROCESS A USER UTTERANCE (shared by voice + text + quick intents)
-  ========================================================= */
-  function processUserInput(rawText){
-    addMessage('user', rawText);
-    setState(STATE.PROCESSING, 'Processing your request…');
+     10. EXTERNAL LLM API TEMPLATE (OPTIONAL — Vercel-ready)
+     -----------------------------------------------------------
+     This app works fully offline using parseIntent() above. To
+     plug in a real LLM (OpenAI, Groq, Anthropic, etc.) instead:
 
-    // Simulated brief "thinking" delay so PROCESSING state is visible
-    setTimeout(function(){
-      var result = parseIntent(rawText);
-      addMessage('assistant', result.reply);
+     1. Set USE_EXTERNAL_LLM = true below.
+     2. Create /api/chat.js (or .ts) as a Vercel Serverless/Edge
+        Function in your project — e.g.:
 
-      // fire any side-effect action (window.open etc.)
-      if(typeof result.action === 'function'){
-        try{ result.action(); }
-        catch(e){ addMessage('system', 'Could not complete action: ' + e.message); }
-      }
-
-      if(autoTtsToggle.checked){
-        speak(result.reply, function(){
-          // after speaking, resume listening loop if conversation still active
-          if(conversationActive && !manualStopRequested){
-            startListening();
-          } else {
-            setState(STATE.IDLE, 'Press the mic to begin the conversation');
+          // /api/chat.js  (deployed alongside this index.html on Vercel)
+          export default async function handler(req, res) {
+            const { message, lang } = req.body;
+            // Read your key from a Vercel Environment Variable —
+            // NEVER hardcode or ship API keys inside this client file.
+            const apiKey = process.env.LLM_API_KEY;
+            const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Bearer ' + apiKey,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                model: 'llama-3.1-8b-instant',
+                messages: [{ role: 'user', content: message }]
+              })
+            });
+            const data = await upstream.json();
+            res.status(200).json({ reply: data.choices[0].message.content });
           }
-        });
-      } else {
-        // TTS off: go straight back to listening (or idle)
-        if(conversationActive && !manualStopRequested){
-          startListening();
-        } else {
-          setState(STATE.IDLE, 'Press the mic to begin the conversation');
-        }
-      }
-    }, 500);
+
+     3. This client already calls fetch('/api/chat', ...) below —
+        once USE_EXTERNAL_LLM is true and /api/chat is deployed,
+        replies will come from your LLM with local parseIntent()
+        as an automatic fallback if the request fails.
+  ========================================================= */
+  var USE_EXTERNAL_LLM = false; // flip to true after deploying /api/chat on Vercel
+
+  async function fetchLLMReply(userText){
+    try{
+      var res = await fetch('/api/chat', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ message:userText, lang: langSelect.value, emotion: currentEmotion })
+      });
+      if(!res.ok) throw new Error('Endpoint returned status ' + res.status);
+      var data = await res.json();
+      return (data && data.reply) ? data.reply : null;
+    }catch(err){
+      addMessage('system', 'LLM endpoint unavailable, using local parser instead (' + err.message + ').');
+      return null;
+    }
   }
 
   /* =========================================================
-     8. SPEECH RECOGNITION WIRING
+     11. PROCESS A USER UTTERANCE (voice + text + quick intents)
+  ========================================================= */
+  async function processUserInput(rawText){
+    addMessage('user', rawText);
+
+    // Run sentiment analysis BEFORE generating/speaking the response,
+    // so the avatar's face updates the instant we know how the user feels.
+    var detectedEmotion = analyzeSentiment(rawText);
+    setEmotion(detectedEmotion);
+
+    setState(STATE.PROCESSING, 'Analyzing (' + detectedEmotion + ') and thinking…');
+
+    // Brief delay so PROCESSING state is visibly perceivable
+    await new Promise(function(resolve){ setTimeout(resolve, 450); });
+
+    var replyText;
+    var replyAction = null;
+
+    if(USE_EXTERNAL_LLM){
+      var llmReply = await fetchLLMReply(rawText);
+      if(llmReply){
+        replyText = llmReply;
+      } else {
+        var fallbackResult = parseIntent(rawText);
+        replyText = fallbackResult.reply;
+        replyAction = fallbackResult.action;
+      }
+    } else {
+      var result = parseIntent(rawText);
+      replyText = result.reply;
+      replyAction = result.action;
+    }
+
+    addMessage('assistant', replyText);
+
+    if(typeof replyAction === 'function'){
+      try{ replyAction(); }
+      catch(e){ addMessage('system', 'Could not complete action: ' + e.message); }
+    }
+
+    function resumeLoop(){
+      // Avatar settles back to neutral once the reply has been delivered
+      setEmotion(EMOTION.NEUTRAL);
+      if(conversationActive && !manualStopRequested){
+        startListening();
+      } else {
+        setState(STATE.IDLE, 'Press Start to begin the conversation');
+      }
+    }
+
+    if(autoTtsToggle.checked){
+      speak(replyText, detectedEmotion, resumeLoop);
+    } else {
+      resumeLoop();
+    }
+  }
+
+  /* =========================================================
+     12. SPEECH RECOGNITION WIRING (with auto-reconnect)
   ========================================================= */
   function startListening(){
     if(!speechSupported || !recognition) return;
@@ -1190,7 +1113,6 @@
     try{
       recognition.start();
     }catch(err){
-      // recognition.start() throws if already started — safe to ignore
       if(err && err.name !== 'InvalidStateError'){
         addMessage('system', 'Recognition start error: ' + err.message);
       }
@@ -1209,9 +1131,7 @@
         transcript += event.results[i][0].transcript;
       }
       transcript = transcript.trim();
-      if(transcript){
-        processUserInput(transcript);
-      }
+      if(transcript){ processUserInput(transcript); }
     };
 
     recognition.onerror = function(event){
@@ -1222,21 +1142,19 @@
         manualStopRequested = true;
         stopBtn.disabled = true;
         startBtn.disabled = false;
-        setTimeout(function(){ setState(STATE.IDLE, 'Press the mic to begin the conversation'); }, 2500);
+        setTimeout(function(){ setState(STATE.IDLE, 'Press Start to begin the conversation'); }, 2500);
         return;
       }
 
       if(event.error === 'no-speech'){
-        // Auto-restart a limited number of times on silence timeout
+        // Auto-reconnect on silent timeout, capped to avoid infinite retry loops
         noSpeechRetryCount++;
         if(conversationActive && !manualStopRequested && noSpeechRetryCount <= MAX_NOSPEECH_RETRIES){
-          addMessage('system', 'No speech detected — listening again…');
-          setTimeout(function(){
-            if(conversationActive && !manualStopRequested) startListening();
-          }, 400);
+          addMessage('system', 'No speech detected — reconnecting and listening again…');
+          setTimeout(function(){ if(conversationActive && !manualStopRequested) startListening(); }, 400);
         } else if(noSpeechRetryCount > MAX_NOSPEECH_RETRIES){
           addMessage('system', 'No speech detected multiple times. Tap the mic or use text input to continue.');
-          setState(STATE.IDLE, 'Tap mic or type a message to continue');
+          setState(STATE.IDLE, 'Tap Start or type a message to continue');
         }
         return;
       }
@@ -1248,45 +1166,42 @@
       }
 
       if(event.error === 'network'){
-        addMessage('system', 'Network error during speech recognition. Retrying…');
-        if(conversationActive && !manualStopRequested){
-          setTimeout(startListening, 800);
-        }
+        addMessage('system', 'Network error during speech recognition. Auto-reconnecting…');
+        if(conversationActive && !manualStopRequested){ setTimeout(startListening, 800); }
         return;
       }
 
-      // aborted happens on manual stop — not an error worth surfacing
       if(event.error !== 'aborted'){
         addMessage('system', 'Speech recognition error: ' + event.error);
       }
     };
 
     recognition.onend = function(){
-      // If recognition ends unexpectedly while conversation is still active
-      // (e.g. browser auto-timeout) and we're not mid-processing/speaking, restart it.
+      // Browser auto-timeout during quiet pauses: silently reconnect if we
+      // were still supposed to be listening.
       if(conversationActive && !manualStopRequested && currentState === STATE.LISTENING){
-        setTimeout(function(){
-          if(conversationActive && !manualStopRequested) startListening();
-        }, 250);
+        setTimeout(function(){ if(conversationActive && !manualStopRequested) startListening(); }, 250);
       }
     };
   }
 
   /* =========================================================
-     9. CONVERSATION LIFECYCLE (Start / Stop)
+     13. CONVERSATION LIFECYCLE (Start / Stop)
   ========================================================= */
   function requestMicPermissionThenStart(){
+    if(!window.isSecureContext && !isLocalHost){
+      setErrorBadge('Microphone requires HTTPS.');
+      addMessage('system', 'Cannot access the microphone: this page is not running in a secure context (HTTPS). Deploy to Vercel or serve locally over https/localhost.');
+      return;
+    }
+
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      // Some browsers support SpeechRecognition without exposing getUserMedia gating;
-      // proceed straight to starting the conversation in that case.
       beginConversation();
       return;
     }
 
     navigator.mediaDevices.getUserMedia({ audio:true })
       .then(function(stream){
-        // We only needed permission — release the raw stream immediately,
-        // SpeechRecognition manages its own audio capture internally.
         stream.getTracks().forEach(function(t){ t.stop(); });
         beginConversation();
       })
@@ -1306,6 +1221,7 @@
     startBtn.disabled = true;
     stopBtn.disabled = false;
 
+    setEmotion(EMOTION.NEUTRAL);
     addMessage('system', 'Conversation started.');
 
     var greeting = (langSelect.value === 'hi-IN')
@@ -1315,10 +1231,8 @@
     addMessage('assistant', greeting);
 
     if(autoTtsToggle.checked){
-      speak(greeting, function(){
-        if(conversationActive && !manualStopRequested){
-          startListening();
-        }
+      speak(greeting, EMOTION.NEUTRAL, function(){
+        if(conversationActive && !manualStopRequested){ startListening(); }
       });
     } else if(speechSupported){
       startListening();
@@ -1331,24 +1245,23 @@
     manualStopRequested = true;
     conversationActive = false;
 
-    // Stop recognition
     if(speechSupported && recognition){
       try{ recognition.stop(); }catch(e){ /* no-op */ }
       try{ recognition.abort(); }catch(e){ /* no-op */ }
     }
 
-    // Cancel any in-progress or queued speech immediately
-    if(ttsSupported){ synth.cancel(); }
+    if(ttsSupported){ synth.cancel(); } // instantly cancels speech + halts lip-sync
 
     startBtn.disabled = false;
     stopBtn.disabled = true;
 
-    setState(STATE.IDLE, 'Conversation stopped. Press the mic to begin again.');
+    setEmotion(EMOTION.NEUTRAL);
+    setState(STATE.IDLE, 'Conversation stopped. Press Start to begin again.');
     addMessage('system', 'Conversation stopped by user.');
   }
 
   /* =========================================================
-     10. EVENT BINDINGS
+     14. EVENT BINDINGS
   ========================================================= */
   startBtn.addEventListener('click', function(){
     if(!speechSupported){
@@ -1360,51 +1273,32 @@
 
   stopBtn.addEventListener('click', stopConversation);
 
-  // Core visualizer button doubles as start/stop toggle
-  coreBtn.addEventListener('click', function(){
-    if(conversationActive){
-      stopConversation();
-    } else if(speechSupported){
-      requestMicPermissionThenStart();
-    } else {
-      textInput.focus();
-    }
-  });
-
-  // Text fallback input
   function sendTextMessage(){
     var val = textInput.value.trim();
     if(!val) return;
     textInput.value = '';
-    // Text input works even without an active voice conversation loop
     processUserInput(val);
   }
   sendBtn.addEventListener('click', sendTextMessage);
-  textInput.addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ sendTextMessage(); }
-  });
+  textInput.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ sendTextMessage(); } });
 
-  // Language selector updates recognition + greeting language live
   langSelect.addEventListener('change', function(){
-    if(speechSupported && recognition){
-      recognition.lang = langSelect.value;
-    }
+    if(speechSupported && recognition){ recognition.lang = langSelect.value; }
     addMessage('system', 'Recognition language set to ' + langSelect.options[langSelect.selectedIndex].text + '.');
   });
 
-  // Quick intent shortcut buttons — simulate a spoken command being processed
   quickBtns.forEach(function(btn){
     btn.addEventListener('click', function(){
-      var intentText = btn.getAttribute('data-intent');
-      processUserInput(intentText);
+      processUserInput(btn.getAttribute('data-intent'));
     });
   });
 
   /* =========================================================
-     11. INITIAL WELCOME MESSAGE
+     15. INITIAL WELCOME MESSAGE
   ========================================================= */
-  addMessage('system', 'Dashboard ready. ' + (speechSupported ? 'Tap "Start Conversation" to begin, or type below.' : 'Voice unsupported in this browser — use the text input.'));
-  setState(STATE.IDLE, speechSupported ? 'Press the mic to begin the conversation' : 'Type a message below to test the assistant');
+  addMessage('system', 'Dashboard ready. ' + (speechSupported ? 'Tap "Start Conversation" to begin, or type below.' : 'Voice unsupported/insecure context — use the text input.'));
+  setState(STATE.IDLE, speechSupported ? 'Press Start to begin the conversation' : 'Type a message below to test the assistant');
+  setEmotion(EMOTION.NEUTRAL);
 
 })();
 </script>
