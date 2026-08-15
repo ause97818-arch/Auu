@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI VOICE ASSISTANT — Conversational Test Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0F19;
+    --bg-2:#0E1524;
+    --glass:rgba(255,255,255,0.05);
+    --glass-strong:rgba(255,255,255,0.08);
+    --border:rgba(255,255,255,0.10);
+    --cyan:#00F2FE;
+    --blue:#4FACFE;
+    --purple:#A78BFA;
+    --red:#FF5C7A;
+    --grey:#9AA4B2;
+    --text:#EAF0FF;
+    --text-dim:#8B96AC;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html,body{
+    height:100%;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(0,242,254,0.10), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(167,139,250,0.10), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  body{
+    display:flex;
+    justify-content:center;
+    padding:24px 16px 40px;
+    min-height:100%;
+  }
+
+  .app{
+    width:100%;
+    max-width:520px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+
+  /* ---------- Glass panel base ---------- */
+  .glass{
+    background:var(--glass);
+    border:1px solid var(--border);
+    border-radius:20px;
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 8px 32px rgba(0,0,0,0.35);
+  }
+
+  /* ---------- Header ---------- */
+  header.glass{
+    padding:16px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+
+  .brand{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+
+  .brand-title{
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:1.5px;
+    background:linear-gradient(90deg, var(--cyan), var(--blue));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .brand-sub{
+    font-size:10.5px;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:0.5px;
+  }
+
+  .status-badge{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    padding:7px 12px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,0.04);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.8px;
+    white-space:nowrap;
+    transition:all .25s ease;
+  }
+
+  .status-dot{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--grey);
+    box-shadow:0 0 8px var(--grey);
+    transition:all .25s ease;
+  }
+
+  .status-badge.idle .status-dot{ background:var(--grey); box-shadow:0 0 8px var(--grey);}
+  .status-badge.listening{ border-color:rgba(0,242,254,0.4); color:var(--cyan); }
+  .status-badge.listening .status-dot{ background:var(--cyan); box-shadow:0 0 10px var(--cyan); animation:dotPulse 1s infinite; }
+  .status-badge.processing{ border-color:rgba(167,139,250,0.4); color:var(--purple); }
+  .status-badge.processing .status-dot{ background:var(--purple); box-shadow:0 0 10px var(--purple); animation:dotPulse .6s infinite; }
+  .status-badge.speaking{ border-color:rgba(167,139,250,0.5); color:#C9B8FF; }
+  .status-badge.speaking .status-dot{ background:var(--purple); box-shadow:0 0 12px var(--purple); animation:dotPulse .4s infinite; }
+  .status-badge.error{ border-color:rgba(255,92,122,0.5); color:var(--red); }
+  .status-badge.error .status-dot{ background:var(--red); box-shadow:0 0 10px var(--red); }
+
+  @keyframes dotPulse{
+    0%,100%{ transform:scale(1); opacity:1; }
+    50%{ transform:scale(1.4); opacity:0.6; }
+  }
+
+  /* ---------- Unsupported banner ---------- */
+  .unsupported{
+    display:none;
+    padding:14px 16px;
+    border-radius:16px;
+    border:1px solid rgba(255,92,122,0.35);
+    background:rgba(255,92,122,0.08);
+    color:#FFB3C0;
+    font-size:12.5px;
+    line-height:1.5;
+  }
+  .unsupported.show{ display:block; }
+  .unsupported b{ color:#fff; }
+
+  /* ---------- Visualizer ---------- */
+  .stage.glass{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:16px;
+    padding:32px 18px 26px;
+  }
+
+  .visualizer-wrap{
+    position:relative;
+    width:180px;
+    height:180px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .ring{
+    position:absolute;
+    border-radius:50%;
+    inset:0;
+  }
+
+  /* Idle ambient pulse */
+  .ring-idle{
+    border:1.5px solid rgba(255,255,255,0.12);
+    animation:idlePulse 3.2s ease-in-out infinite;
+  }
+  @keyframes idlePulse{
+    0%,100%{ transform:scale(0.94); opacity:0.5; }
+    50%{ transform:scale(1.02); opacity:0.9; }
+  }
+
+  /* Listening pulsing gradient ring */
+  .ring-listening{
+    inset:6px;
+    background:conic-gradient(from 0deg, var(--cyan), var(--blue), transparent 70%);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+    mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+    opacity:0;
+    animation:none;
+  }
+  .visualizer-wrap.listening .ring-listening{
+    opacity:1;
+    animation:spin 2.4s linear infinite, breathe 1.4s ease-in-out infinite;
+  }
+
+  /* Processing rotating ring */
+  .ring-processing{
+    inset:10px;
+    border:3px solid transparent;
+    border-top-color:var(--purple);
+    border-right-color:var(--blue);
+    opacity:0;
+  }
+  .visualizer-wrap.processing .ring-processing{
+    opacity:1;
+    animation:spin .9s linear infinite;
+  }
+
+  /* Speaking soundwave-ish pulsing ring */
+  .ring-speaking{
+    inset:2px;
+    background:conic-gradient(from 90deg, var(--purple), #C9B8FF, transparent 60%);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
+    mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px));
+    opacity:0;
+  }
+  .visualizer-wrap.speaking .ring-speaking{
+    opacity:1;
+    animation:spin 1.6s linear infinite, breathe .5s ease-in-out infinite;
+  }
+
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @keyframes breathe{
+    0%,100%{ transform:scale(1); }
+    50%{ transform:scale(1.05); }
+  }
+
+  .core-btn{
+    position:relative;
+    z-index:2;
+    width:132px;
+    height:132px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:radial-gradient(circle at 35% 30%, rgba(0,242,254,0.15), rgba(15,20,32,0.9));
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    cursor:pointer;
+    color:var(--text);
+    box-shadow:0 0 0 rgba(0,242,254,0);
+    transition:box-shadow .3s ease, transform .15s ease, background .3s ease;
+  }
+  .core-btn:active{ transform:scale(0.97); }
+
+  .visualizer-wrap.idle .core-btn{
+    box-shadow:0 0 24px rgba(0,242,254,0.12);
+  }
+  .visualizer-wrap.listening .core-btn{
+    background:radial-gradient(circle at 35% 30%, rgba(0,242,254,0.28), rgba(15,20,32,0.92));
+    box-shadow:0 0 40px rgba(0,242,254,0.35);
+  }
+  .visualizer-wrap.processing .core-btn{
+    background:radial-gradient(circle at 35% 30%, rgba(167,139,250,0.22), rgba(15,20,32,0.92));
+    box-shadow:0 0 34px rgba(167,139,250,0.3);
+  }
+  .visualizer-wrap.speaking .core-btn{
+    background:radial-gradient(circle at 35% 30%, rgba(167,139,250,0.32), rgba(15,20,32,0.92));
+    box-shadow:0 0 44px rgba(167,139,250,0.4);
+  }
+
+  .core-icon{ font-size:34px; line-height:1; }
+  .core-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:1px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+  }
+
+  .stage-caption{
+    font-size:12.5px;
+    color:var(--text-dim);
+    text-align:center;
+    min-height:16px;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  /* ---------- Buttons row ---------- */
+  .btn-row{
+    display:flex;
+    gap:10px;
+  }
+
+  .btn{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:13px 14px;
+    border-radius:14px;
+    border:1px solid var(--border);
+    font-size:13.5px;
+    font-weight:700;
+    letter-spacing:0.3px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .25s ease, opacity .2s ease;
+    font-family:'Inter', sans-serif;
+    background:var(--glass-strong);
+    color:var(--text);
+  }
+  .btn:active{ transform:scale(0.98); }
+  .btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .btn-primary{
+    background:linear-gradient(135deg, rgba(0,242,254,0.22), rgba(79,172,254,0.18));
+    border-color:rgba(0,242,254,0.4);
+    box-shadow:0 0 22px rgba(0,242,254,0.15);
+  }
+
+  .btn-stop{
+    background:linear-gradient(135deg, rgba(255,92,122,0.18), rgba(255,92,122,0.08));
+    border-color:rgba(255,92,122,0.35);
+    color:#FFC2CE;
+  }
+
+  /* ---------- Transcript ---------- */
+  .transcript-panel.glass{
+    padding:14px 14px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .transcript-title{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    text-transform:uppercase;
+    padding:0 2px;
+  }
+
+  .clear-btn{
+    background:none;
+    border:none;
+    color:var(--text-dim);
+    font-size:10.5px;
+    cursor:pointer;
+    font-family:'JetBrains Mono', monospace;
+    text-decoration:underline;
+    letter-spacing:0.5px;
+  }
+  .clear-btn:hover{ color:var(--cyan); }
+
+  .transcript-box{
+    height:260px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:6px 4px;
+    scroll-behavior:smooth;
+  }
+
+  .transcript-box::-webkit-scrollbar{ width:6px; }
+  .transcript-box::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.12); border-radius:8px; }
+
+  .msg{
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+    animation:fadeIn .25s ease;
+  }
+  @keyframes fadeIn{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .avatar{
+    flex-shrink:0;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    font-weight:700;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .msg.user .avatar{
+    background:rgba(79,172,254,0.18);
+    border:1px solid rgba(79,172,254,0.4);
+    color:var(--blue);
+  }
+  .msg.assistant .avatar{
+    background:rgba(167,139,250,0.18);
+    border:1px solid rgba(167,139,250,0.4);
+    color:var(--purple);
+  }
+  .msg.system .avatar{
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--border);
+    color:var(--text-dim);
+  }
+
+  .msg-body{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    max-width:calc(100% - 40px);
+  }
+
+  .msg-meta{
+    font-size:9.5px;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:0.5px;
+  }
+  .msg.user .msg-meta{ color:rgba(79,172,254,0.85); }
+  .msg.assistant .msg-meta{ color:rgba(167,139,250,0.85); }
+
+  .msg-text{
+    font-size:13px;
+    line-height:1.5;
+    padding:9px 12px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--border);
+    color:var(--text);
+  }
+  .msg.system .msg-text{
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    background:transparent;
+    border-style:dashed;
+  }
+
+  /* ---------- Text fallback input ---------- */
+  .input-row{
+    display:flex;
+    gap:8px;
+  }
+  .text-input{
+    flex:1;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,0.04);
+    color:var(--text);
+    font-size:13px;
+    font-family:'Inter', sans-serif;
+    outline:none;
+    transition:border-color .2s ease;
+  }
+  .text-input:focus{ border-color:rgba(0,242,254,0.5); }
+  .text-input::placeholder{ color:var(--text-dim); }
+
+  .send-btn{
+    padding:0 18px;
+    border-radius:12px;
+    border:1px solid rgba(0,242,254,0.4);
+    background:rgba(0,242,254,0.12);
+    color:var(--cyan);
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+    transition:transform .15s ease;
+  }
+  .send-btn:active{ transform:scale(0.96); }
+
+  /* ---------- Settings panel ---------- */
+  .settings.glass{
+    padding:16px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .settings-title{
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    text-transform:uppercase;
+  }
+
+  .setting-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+
+  .setting-label{
+    font-size:12.5px;
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .setting-label small{
+    color:var(--text-dim);
+    font-size:10.5px;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  select{
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:8px 10px;
+    border-radius:10px;
+    font-size:12px;
+    font-family:'Inter', sans-serif;
+    outline:none;
+    cursor:pointer;
+    max-width:150px;
+  }
+  select:focus{ border-color:rgba(0,242,254,0.5); }
+
+  /* Toggle switch */
+  .switch{
+    position:relative;
+    width:42px;
+    height:24px;
+    flex-shrink:0;
+  }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{
+    position:absolute;
+    cursor:pointer;
+    inset:0;
+    background:rgba(255,255,255,0.12);
+    border:1px solid var(--border);
+    border-radius:999px;
+    transition:.25s;
+  }
+  .slider::before{
+    content:"";
+    position:absolute;
+    height:16px;
+    width:16px;
+    left:3px;
+    top:3px;
+    background:var(--text-dim);
+    border-radius:50%;
+    transition:.25s;
+  }
+  .switch input:checked + .slider{
+    background:rgba(0,242,254,0.28);
+    border-color:rgba(0,242,254,0.5);
+  }
+  .switch input:checked + .slider::before{
+    transform:translateX(18px);
+    background:var(--cyan);
+    box-shadow:0 0 8px var(--cyan);
+  }
+
+  .range-row{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  input[type="range"]{
+    -webkit-appearance:none;
+    width:100%;
+    height:4px;
+    border-radius:4px;
+    background:rgba(255,255,255,0.12);
+    outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:15px;
+    height:15px;
+    border-radius:50%;
+    background:var(--cyan);
+    box-shadow:0 0 8px rgba(0,242,254,0.6);
+    cursor:pointer;
+    border:2px solid #0B0F19;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:15px;
+    height:15px;
+    border-radius:50%;
+    background:var(--cyan);
+    box-shadow:0 0 8px rgba(0,242,254,0.6);
+    cursor:pointer;
+    border:2px solid #0B0F19;
+  }
+
+  /* ---------- Quick intents ---------- */
+  .quick.glass{
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .quick-title{
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    text-transform:uppercase;
+  }
+  .quick-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:8px;
+  }
+  .quick-btn{
+    padding:10px 6px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:rgba(255,255,255,0.04);
+    color:var(--text);
+    font-size:11px;
+    font-weight:600;
+    text-align:center;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:5px;
+    transition:transform .15s ease, border-color .2s ease, background .2s ease;
+  }
+  .quick-btn:active{ transform:scale(0.96); }
+  .quick-btn:hover{ border-color:rgba(0,242,254,0.4); background:rgba(0,242,254,0.06); }
+  .quick-btn .qi-icon{ font-size:18px; }
+
+  footer{
+    text-align:center;
+    font-size:10.5px;
+    color:var(--text-dim);
+    font-family:'JetBrains Mono', monospace;
+    letter-spacing:0.5px;
+    padding-top:4px;
+  }
+
+  @media (max-width:400px){
+    .visualizer-wrap{ width:160px; height:160px; }
+    .core-btn{ width:118px; height:118px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="glass">
+    <div class="brand">
+      <div class="brand-title">AI VOICE ASSISTANT</div>
+      <div class="brand-sub">// conversational test dashboard</div>
+    </div>
+    <div id="statusBadge" class="status-badge idle">
+      <span class="status-dot"></span>
+      <span id="statusText">IDLE</span>
+    </div>
+  </header>
+
+  <!-- ===================== UNSUPPORTED WARNING ===================== -->
+  <div id="unsupportedBanner" class="unsupported">
+    <b>⚠ Limited support detected.</b> Your browser may not fully support Speech Recognition (Web Speech API).
+    For the best experience use <b>Google Chrome</b> or <b>Microsoft Edge</b> on desktop or Android.
+    You can still use the <b>text fallback input</b> below to test the assistant.
+  </div>
+
+  <!-- ===================== VISUALIZER STAGE ===================== -->
+  <section class="stage glass">
+    <div id="visualizerWrap" class="visualizer-wrap idle">
+      <div class="ring ring-idle"></div>
+      <div class="ring ring-listening"></div>
+      <div class="ring ring-processing"></div>
+      <div class="ring ring-speaking"></div>
+      <button id="coreBtn" class="core-btn" title="Start Conversation">
+        <span id="coreIcon" class="core-icon">🎙️</span>
+        <span id="coreLabel" class="core-label">Tap to Start</span>
+      </button>
+    </div>
+    <div id="stageCaption" class="stage-caption">Press the mic to begin the conversation</div>
+
+    <div class="btn-row">
+      <button id="startBtn" class="btn btn-primary">▶ Start Conversation</button>
+      <button id="stopBtn" class="btn btn-stop" disabled>■ Stop</button>
+    </div>
+  </section>
+
+  <!-- ===================== TRANSCRIPT ===================== -->
+  <section class="transcript-panel glass">
+    <div class="transcript-title">
+      <span>Conversation Log</span>
+      <button id="clearBtn" class="clear-btn">clear</button>
+    </div>
+    <div id="transcriptBox" class="transcript-box"></div>
+
+    <div class="input-row">
+      <input id="textInput" class="text-input" type="text" placeholder="Type a message… (fallback input)" autocomplete="off">
+      <button id="sendBtn" class="send-btn">Send</button>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section class="settings glass">
+    <div class="settings-title">Voice &amp; Recognition Settings</div>
+
+    <div class="setting-row">
+      <div class="setting-label">Auto-Speak Replies<small>Assistant speaks responses aloud</small></div>
+      <label class="switch">
+        <input type="checkbox" id="autoTtsToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">Recognition Language<small>Speech-to-Text locale</small></div>
+      <select id="langSelect">
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">Hindi (हिन्दी)</option>
+        <option value="en-US">English (US)</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">Assistant Voice<small>Available system TTS voices</small></div>
+      <select id="voiceSelect"><option value="">Loading voices…</option></select>
+    </div>
+
+    <div class="range-row">
+      <div class="setting-label">Voice Pitch: <span id="pitchVal">1.0</span></div>
+      <input type="range" id="pitchRange" min="0" max="2" step="0.1" value="1">
+    </div>
+
+    <div class="range-row">
+      <div class="setting-label">Voice Speed: <span id="rateVal">1.0</span></div>
+      <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1">
+    </div>
+  </section>
+
+  <!-- ===================== QUICK INTENT SHORTCUTS ===================== -->
+  <section class="quick glass">
+    <div class="quick-title">Quick Test Intents</div>
+    <div class="quick-grid">
+      <button class="quick-btn" data-intent="youtube video">
+        <span class="qi-icon">▶️</span>Play YouTube Video
+      </button>
+      <button class="quick-btn" data-intent="open whatsapp">
+        <span class="qi-icon">💬</span>Open WhatsApp
+      </button>
+      <button class="quick-btn" data-intent="check status">
+        <span class="qi-icon">📡</span>Check Status
+      </button>
+    </div>
+  </section>
+
+  <footer>BUNNY VOICE AI · Runs 100% locally in your browser · No data leaves your device</footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     0. DOM REFERENCES
+  ========================================================= */
+  var statusBadge   = document.getElementById('statusBadge');
+  var statusText    = document.getElementById('statusText');
+  var unsupportedBanner = document.getElementById('unsupportedBanner');
+
+  var visualizerWrap = document.getElementById('visualizerWrap');
+  var coreBtn   = document.getElementById('coreBtn');
+  var coreIcon  = document.getElementById('coreIcon');
+  var coreLabel = document.getElementById('coreLabel');
+  var stageCaption = document.getElementById('stageCaption');
+
+  var startBtn = document.getElementById('startBtn');
+  var stopBtn  = document.getElementById('stopBtn');
+
+  var transcriptBox = document.getElementById('transcriptBox');
+  var clearBtn = document.getElementById('clearBtn');
+
+  var textInput = document.getElementById('textInput');
+  var sendBtn   = document.getElementById('sendBtn');
+
+  var autoTtsToggle = document.getElementById('autoTtsToggle');
+  var langSelect    = document.getElementById('langSelect');
+  var voiceSelect   = document.getElementById('voiceSelect');
+  var pitchRange = document.getElementById('pitchRange');
+  var rateRange  = document.getElementById('rateRange');
+  var pitchVal = document.getElementById('pitchVal');
+  var rateVal  = document.getElementById('rateVal');
+
+  var quickBtns = document.querySelectorAll('.quick-btn');
+
+  /* =========================================================
+     1. STATE
+  ========================================================= */
+  var STATE = { IDLE:'idle', LISTENING:'listening', PROCESSING:'processing', SPEAKING:'speaking' };
+  var currentState = STATE.IDLE;
+
+  var conversationActive = false;   // true after Start Conversation is pressed, until Stop
+  var manualStopRequested = false;  // guards against auto-restart loops after Stop
+  var noSpeechRetryCount = 0;
+  var MAX_NOSPEECH_RETRIES = 3;
+
+  var availableVoices = [];
+  var selectedVoiceURI = "";
+
+  /* =========================================================
+     2. WEB SPEECH API SUPPORT DETECTION
+  ========================================================= */
+  var SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var synth = window.speechSynthesis || null;
+  var speechSupported = !!SpeechRecognitionAPI;
+  var ttsSupported = !!synth;
+
+  if(!speechSupported || !ttsSupported){
+    unsupportedBanner.classList.add('show');
+    if(!speechSupported){
+      startBtn.disabled = true;
+      coreBtn.title = "Speech recognition unsupported — use text input below";
+    }
+  }
+
+  var recognition = null;
+  if(speechSupported){
+    recognition = new SpeechRecognitionAPI();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.lang = langSelect.value; // default en-IN
+  }
+
+  /* =========================================================
+     3. UI STATE HELPERS
+  ========================================================= */
+  function setState(newState, captionText){
+    currentState = newState;
+
+    // status badge
+    statusBadge.className = 'status-badge ' + newState;
+    statusText.textContent = newState.toUpperCase();
+
+    // visualizer ring class
+    visualizerWrap.className = 'visualizer-wrap ' + newState;
+
+    // core icon / label per state
+    if(newState === STATE.IDLE){
+      coreIcon.textContent = '🎙️';
+      coreLabel.textContent = conversationActive ? 'Tap to Stop' : 'Tap to Start';
+    } else if(newState === STATE.LISTENING){
+      coreIcon.textContent = '👂';
+      coreLabel.textContent = 'Listening…';
+    } else if(newState === STATE.PROCESSING){
+      coreIcon.textContent = '⚙️';
+      coreLabel.textContent = 'Thinking…';
+    } else if(newState === STATE.SPEAKING){
+      coreIcon.textContent = '🔊';
+      coreLabel.textContent = 'Speaking…';
+    }
+
+    if(captionText !== undefined){
+      stageCaption.textContent = captionText;
+    }
+  }
+
+  function setErrorBadge(msg){
+    statusBadge.className = 'status-badge error';
+    statusText.textContent = 'ERROR';
+    stageCaption.textContent = msg;
+  }
+
+  function formatTime(){
+    var d = new Date();
+    var h = d.getHours().toString().padStart(2,'0');
+    var m = d.getMinutes().toString().padStart(2,'0');
+    var s = d.getSeconds().toString().padStart(2,'0');
+    return h + ':' + m + ':' + s;
+  }
+
+  /* =========================================================
+     4. TRANSCRIPT RENDERING
+  ========================================================= */
+  function addMessage(role, text){
+    // role: 'user' | 'assistant' | 'system'
+    var msg = document.createElement('div');
+    msg.className = 'msg ' + role;
+
+    var avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = role === 'user' ? 'U' : (role === 'assistant' ? 'A' : '·');
+
+    var body = document.createElement('div');
+    body.className = 'msg-body';
+
+    var meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    var label = role === 'user' ? 'USER' : (role === 'assistant' ? 'ASSISTANT' : 'SYSTEM');
+    meta.textContent = label + ' · ' + formatTime();
+
+    var bubble = document.createElement('div');
+    bubble.className = 'msg-text';
+    bubble.textContent = text;
+
+    body.appendChild(meta);
+    body.appendChild(bubble);
+    msg.appendChild(avatar);
+    msg.appendChild(body);
+
+    transcriptBox.appendChild(msg);
+    transcriptBox.scrollTop = transcriptBox.scrollHeight;
+  }
+
+  clearBtn.addEventListener('click', function(){
+    transcriptBox.innerHTML = '';
+    addMessage('system', 'Transcript cleared.');
+  });
+
+  /* =========================================================
+     5. TEXT-TO-SPEECH (TTS)
+  ========================================================= */
+  function populateVoices(){
+    if(!ttsSupported) return;
+    availableVoices = synth.getVoices();
+
+    voiceSelect.innerHTML = '';
+    if(availableVoices.length === 0){
+      var opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'Default system voice';
+      voiceSelect.appendChild(opt);
+      return;
+    }
+
+    // Prefer showing Indian / Hindi / English voices first
+    var sorted = availableVoices.slice().sort(function(a,b){
+      function score(v){
+        var l = v.lang.toLowerCase();
+        if(l.indexOf('en-in') !== -1 || l.indexOf('hi-in') !== -1) return 0;
+        if(l.indexOf('en') !== -1 || l.indexOf('hi') !== -1) return 1;
+        return 2;
+      }
+      return score(a) - score(b);
+    });
+
+    sorted.forEach(function(v){
+      var opt = document.createElement('option');
+      opt.value = v.voiceURI;
+      opt.textContent = v.name + ' (' + v.lang + ')';
+      voiceSelect.appendChild(opt);
+    });
+
+    // auto-select a sensible default first time
+    if(!selectedVoiceURI){
+      var preferred = sorted.find(function(v){
+        return v.lang.toLowerCase().indexOf('en-in') !== -1;
+      }) || sorted.find(function(v){
+        return v.lang.toLowerCase().indexOf('hi-in') !== -1;
+      }) || sorted[0];
+      if(preferred){
+        selectedVoiceURI = preferred.voiceURI;
+        voiceSelect.value = preferred.voiceURI;
+      }
+    } else {
+      voiceSelect.value = selectedVoiceURI;
+    }
+  }
+
+  if(ttsSupported){
+    populateVoices();
+    // Chrome loads voices asynchronously
+    if(typeof synth.onvoiceschanged !== 'undefined'){
+      synth.onvoiceschanged = populateVoices;
+    }
+  }
+
+  voiceSelect.addEventListener('change', function(){
+    selectedVoiceURI = voiceSelect.value;
+  });
+
+  pitchRange.addEventListener('input', function(){
+    pitchVal.textContent = parseFloat(pitchRange.value).toFixed(1);
+  });
+  rateRange.addEventListener('input', function(){
+    rateVal.textContent = parseFloat(rateRange.value).toFixed(1);
+  });
+
+  /**
+   * Speak a given text, then invoke onDone() once speech finishes (or fails).
+   * Always cancels any in-progress/queued speech first to prevent overlap.
+   */
+  function speak(text, onDone){
+    if(!ttsSupported){
+      addMessage('system', 'TTS unsupported in this browser — cannot speak reply.');
+      if(onDone) onDone();
+      return;
+    }
+
+    // Prevent overlapping speech: clear any queued/current utterances
+    synth.cancel();
+
+    var utterance = new SpeechSynthesisUtterance(text);
+
+    // Attach chosen voice if available
+    var chosenVoice = availableVoices.find(function(v){ return v.voiceURI === selectedVoiceURI; });
+    if(chosenVoice){
+      utterance.voice = chosenVoice;
+      utterance.lang = chosenVoice.lang;
+    } else {
+      utterance.lang = langSelect.value;
+    }
+
+    utterance.pitch = parseFloat(pitchRange.value);
+    utterance.rate  = parseFloat(rateRange.value);
+    utterance.volume = 1;
+
+    setState(STATE.SPEAKING, 'Assistant is speaking…');
+
+    var finished = false;
+    function finishOnce(){
+      if(finished) return;
+      finished = true;
+      if(onDone) onDone();
+    }
+
+    utterance.onend = finishOnce;
+    utterance.onerror = function(e){
+      // "interrupted"/"canceled" happen when we intentionally cancel() — not a real error
+      if(e.error !== 'interrupted' && e.error !== 'canceled'){
+        addMessage('system', 'Speech synthesis error: ' + e.error);
+      }
+      finishOnce();
+    };
+
+    // Safety timeout in case onend never fires on some browsers
+    var safetyTimer = setTimeout(finishOnce, Math.max(4000, text.length * 90));
+    var originalFinish = finishOnce;
+    finishOnce = function(){ clearTimeout(safetyTimer); originalFinish(); };
+    utterance.onend = finishOnce;
+    utterance.onerror = function(e){
+      if(e.error !== 'interrupted' && e.error !== 'canceled'){
+        addMessage('system', 'Speech synthesis error: ' + e.error);
+      }
+      finishOnce();
+    };
+
+    synth.speak(utterance);
+  }
+
+  /* =========================================================
+     6. INTENT PARSER
+     Handles Hindi + English + Hinglish sample commands.
+  ========================================================= */
+  function parseIntent(rawText){
+    var text = (rawText || '').toLowerCase().trim();
+
+    // ---- Greetings ----
+    var greetings = ['hello','hi ','hi,','hi.','namaste','namaskar','kaise ho','kaisa hai','hey'];
+    if(text === 'hi' || greetings.some(function(g){ return text.indexOf(g) !== -1; })){
+      var greetReplies = [
+        "Hello! I'm doing great, ready to help you. Bolo, kya karna hai?",
+        "Namaste! Main bilkul theek hoon. Aap kaise ho?",
+        "Hey there! Great to hear you. How can I assist you today?"
+      ];
+      var reply = greetReplies[Math.floor(Math.random() * greetReplies.length)];
+      return { type:'greeting', reply: reply };
+    }
+
+    // ---- YouTube intent ----
+    if(text.indexOf('youtube') !== -1 || text.indexOf('yt chalao') !== -1){
+      var query = '';
+      var searchMatch = text.match(/search (.+?) on youtube/);
+      var playMatch = text.match(/play (.+?) on youtube/);
+      var chalaoMatch = text.match(/youtube (?:pe|par)?\s*(.+?)\s*chalao/);
+
+      if(searchMatch && searchMatch[1]) query = searchMatch[1];
+      else if(playMatch && playMatch[1]) query = playMatch[1];
+      else if(chalaoMatch && chalaoMatch[1]) query = chalaoMatch[1];
+      else {
+        // strip common trigger words to guess the remaining query
+        query = text
+          .replace('open youtube','')
+          .replace('youtube chalao','')
+          .replace('youtube','')
+          .replace('play','')
+          .replace('search','')
+          .replace('chalao','')
+          .trim();
+      }
+
+      var url = query
+        ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query)
+        : 'https://www.youtube.com/';
+
+      var reply2 = query
+        ? 'Opening YouTube search for ' + query + '.'
+        : 'Opening YouTube for you.';
+
+      return { type:'youtube', reply: reply2, action: function(){ window.open(url, '_blank'); } };
+    }
+
+    // ---- WhatsApp intent ----
+    if(text.indexOf('whatsapp') !== -1 || text.indexOf('send message') !== -1 || text.indexOf('whatsapp kholo') !== -1){
+      var reply3 = 'Redirecting to WhatsApp for you now.';
+      return { type:'whatsapp', reply: reply3, action: function(){ window.open('https://wa.me/', '_blank'); } };
+    }
+
+    // ---- System info: who are you ----
+    if(text.indexOf('who are you') !== -1 || text.indexOf('tum kaun ho') !== -1 || text.indexOf('aap kaun ho') !== -1){
+      return { type:'identity', reply: "I'm Bunny Voice AI — a browser-based voice assistant test console, built to demo speech recognition and speech synthesis together." };
+    }
+
+    // ---- System info: time ----
+    if(text.indexOf('time kya hua') !== -1 || text.indexOf('what time') !== -1 || text.indexOf('current time') !== -1 || text.indexOf('samay kya') !== -1){
+      var now = new Date();
+      var timeStr = now.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+      return { type:'time', reply: 'The current time is ' + timeStr + '.' };
+    }
+
+    // ---- Check status ----
+    if(text.indexOf('check status') !== -1 || text.indexOf('status') !== -1){
+      return { type:'status', reply: 'All systems are online. Microphone, speech recognition, and speech synthesis are working correctly.' };
+    }
+
+    // ---- Thank you / bye ----
+    if(text.indexOf('thank') !== -1 || text.indexOf('shukriya') !== -1 || text.indexOf('dhanyavad') !== -1){
+      return { type:'thanks', reply: "You're most welcome! Happy to help anytime." };
+    }
+    if(text.indexOf('bye') !== -1 || text.indexOf('alvida') !== -1){
+      return { type:'bye', reply: 'Goodbye! Tap Stop whenever you want to end our session, or say hello again anytime.' };
+    }
+
+    // ---- Fallback: intelligent echo ----
+    return {
+      type:'fallback',
+      reply: rawText
+        ? 'You said: "' + rawText + '". How can I assist further?'
+        : "I didn't quite catch that. Could you please repeat?"
+    };
+  }
+
+  /* =========================================================
+     7. PROCESS A USER UTTERANCE (shared by voice + text + quick intents)
+  ========================================================= */
+  function processUserInput(rawText){
+    addMessage('user', rawText);
+    setState(STATE.PROCESSING, 'Processing your request…');
+
+    // Simulated brief "thinking" delay so PROCESSING state is visible
+    setTimeout(function(){
+      var result = parseIntent(rawText);
+      addMessage('assistant', result.reply);
+
+      // fire any side-effect action (window.open etc.)
+      if(typeof result.action === 'function'){
+        try{ result.action(); }
+        catch(e){ addMessage('system', 'Could not complete action: ' + e.message); }
+      }
+
+      if(autoTtsToggle.checked){
+        speak(result.reply, function(){
+          // after speaking, resume listening loop if conversation still active
+          if(conversationActive && !manualStopRequested){
+            startListening();
+          } else {
+            setState(STATE.IDLE, 'Press the mic to begin the conversation');
+          }
+        });
+      } else {
+        // TTS off: go straight back to listening (or idle)
+        if(conversationActive && !manualStopRequested){
+          startListening();
+        } else {
+          setState(STATE.IDLE, 'Press the mic to begin the conversation');
+        }
+      }
+    }, 500);
+  }
+
+  /* =========================================================
+     8. SPEECH RECOGNITION WIRING
+  ========================================================= */
+  function startListening(){
+    if(!speechSupported || !recognition) return;
+    if(manualStopRequested) return;
+
+    recognition.lang = langSelect.value;
+
+    try{
+      recognition.start();
+    }catch(err){
+      // recognition.start() throws if already started — safe to ignore
+      if(err && err.name !== 'InvalidStateError'){
+        addMessage('system', 'Recognition start error: ' + err.message);
+      }
+    }
+  }
+
+  if(speechSupported){
+    recognition.onstart = function(){
+      noSpeechRetryCount = 0;
+      setState(STATE.LISTENING, 'Listening… speak now');
+    };
+
+    recognition.onresult = function(event){
+      var transcript = '';
+      for(var i=0; i<event.results.length; i++){
+        transcript += event.results[i][0].transcript;
+      }
+      transcript = transcript.trim();
+      if(transcript){
+        processUserInput(transcript);
+      }
+    };
+
+    recognition.onerror = function(event){
+      if(event.error === 'not-allowed' || event.error === 'permission-denied'){
+        setErrorBadge('Microphone access denied. Please allow mic permission in browser settings.');
+        addMessage('system', 'Microphone permission denied — voice input disabled. Use text input below.');
+        conversationActive = false;
+        manualStopRequested = true;
+        stopBtn.disabled = true;
+        startBtn.disabled = false;
+        setTimeout(function(){ setState(STATE.IDLE, 'Press the mic to begin the conversation'); }, 2500);
+        return;
+      }
+
+      if(event.error === 'no-speech'){
+        // Auto-restart a limited number of times on silence timeout
+        noSpeechRetryCount++;
+        if(conversationActive && !manualStopRequested && noSpeechRetryCount <= MAX_NOSPEECH_RETRIES){
+          addMessage('system', 'No speech detected — listening again…');
+          setTimeout(function(){
+            if(conversationActive && !manualStopRequested) startListening();
+          }, 400);
+        } else if(noSpeechRetryCount > MAX_NOSPEECH_RETRIES){
+          addMessage('system', 'No speech detected multiple times. Tap the mic or use text input to continue.');
+          setState(STATE.IDLE, 'Tap mic or type a message to continue');
+        }
+        return;
+      }
+
+      if(event.error === 'audio-capture'){
+        setErrorBadge('No microphone found. Please connect a microphone.');
+        addMessage('system', 'Audio capture error: no microphone detected.');
+        return;
+      }
+
+      if(event.error === 'network'){
+        addMessage('system', 'Network error during speech recognition. Retrying…');
+        if(conversationActive && !manualStopRequested){
+          setTimeout(startListening, 800);
+        }
+        return;
+      }
+
+      // aborted happens on manual stop — not an error worth surfacing
+      if(event.error !== 'aborted'){
+        addMessage('system', 'Speech recognition error: ' + event.error);
+      }
+    };
+
+    recognition.onend = function(){
+      // If recognition ends unexpectedly while conversation is still active
+      // (e.g. browser auto-timeout) and we're not mid-processing/speaking, restart it.
+      if(conversationActive && !manualStopRequested && currentState === STATE.LISTENING){
+        setTimeout(function(){
+          if(conversationActive && !manualStopRequested) startListening();
+        }, 250);
+      }
+    };
+  }
+
+  /* =========================================================
+     9. CONVERSATION LIFECYCLE (Start / Stop)
+  ========================================================= */
+  function requestMicPermissionThenStart(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      // Some browsers support SpeechRecognition without exposing getUserMedia gating;
+      // proceed straight to starting the conversation in that case.
+      beginConversation();
+      return;
+    }
+
+    navigator.mediaDevices.getUserMedia({ audio:true })
+      .then(function(stream){
+        // We only needed permission — release the raw stream immediately,
+        // SpeechRecognition manages its own audio capture internally.
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        beginConversation();
+      })
+      .catch(function(err){
+        setErrorBadge('Microphone permission denied.');
+        addMessage('system', 'Could not access microphone (' + err.name + '). Please allow microphone permission and try again, or use the text input below.');
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+      });
+  }
+
+  function beginConversation(){
+    conversationActive = true;
+    manualStopRequested = false;
+    noSpeechRetryCount = 0;
+
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    addMessage('system', 'Conversation started.');
+
+    var greeting = (langSelect.value === 'hi-IN')
+      ? 'Namaste! Bolo, kaise help karu?'
+      : 'Hello! How can I help you today?';
+
+    addMessage('assistant', greeting);
+
+    if(autoTtsToggle.checked){
+      speak(greeting, function(){
+        if(conversationActive && !manualStopRequested){
+          startListening();
+        }
+      });
+    } else if(speechSupported){
+      startListening();
+    } else {
+      setState(STATE.IDLE, 'Voice input unsupported — use the text box below');
+    }
+  }
+
+  function stopConversation(){
+    manualStopRequested = true;
+    conversationActive = false;
+
+    // Stop recognition
+    if(speechSupported && recognition){
+      try{ recognition.stop(); }catch(e){ /* no-op */ }
+      try{ recognition.abort(); }catch(e){ /* no-op */ }
+    }
+
+    // Cancel any in-progress or queued speech immediately
+    if(ttsSupported){ synth.cancel(); }
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+
+    setState(STATE.IDLE, 'Conversation stopped. Press the mic to begin again.');
+    addMessage('system', 'Conversation stopped by user.');
+  }
+
+  /* =========================================================
+     10. EVENT BINDINGS
+  ========================================================= */
+  startBtn.addEventListener('click', function(){
+    if(!speechSupported){
+      addMessage('system', 'Voice not supported — use the text input below to test the assistant.');
+      return;
+    }
+    requestMicPermissionThenStart();
+  });
+
+  stopBtn.addEventListener('click', stopConversation);
+
+  // Core visualizer button doubles as start/stop toggle
+  coreBtn.addEventListener('click', function(){
+    if(conversationActive){
+      stopConversation();
+    } else if(speechSupported){
+      requestMicPermissionThenStart();
+    } else {
+      textInput.focus();
+    }
+  });
+
+  // Text fallback input
+  function sendTextMessage(){
+    var val = textInput.value.trim();
+    if(!val) return;
+    textInput.value = '';
+    // Text input works even without an active voice conversation loop
+    processUserInput(val);
+  }
+  sendBtn.addEventListener('click', sendTextMessage);
+  textInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ sendTextMessage(); }
+  });
+
+  // Language selector updates recognition + greeting language live
+  langSelect.addEventListener('change', function(){
+    if(speechSupported && recognition){
+      recognition.lang = langSelect.value;
+    }
+    addMessage('system', 'Recognition language set to ' + langSelect.options[langSelect.selectedIndex].text + '.');
+  });
+
+  // Quick intent shortcut buttons — simulate a spoken command being processed
+  quickBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var intentText = btn.getAttribute('data-intent');
+      processUserInput(intentText);
+    });
+  });
+
+  /* =========================================================
+     11. INITIAL WELCOME MESSAGE
+  ========================================================= */
+  addMessage('system', 'Dashboard ready. ' + (speechSupported ? 'Tap "Start Conversation" to begin, or type below.' : 'Voice unsupported in this browser — use the text input.'));
+  setState(STATE.IDLE, speechSupported ? 'Press the mic to begin the conversation' : 'Type a message below to test the assistant');
+
+})();
+</script>
+
+</body>
+</html>
